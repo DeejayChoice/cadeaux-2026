@@ -16,9 +16,12 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.01
+  VERSIONE: 02.02
 
   CHANGELOG
+  02.02 — Stampa: elenco consegne (vista attuale con filtri/ordine/raggruppamento,
+          oppure solo le righe selezionate), singolo giro o tutti i giri (uno per
+          pagina). A4 orizzontale, casella da spuntare, riepilogo cadeaux da caricare.
   02.01 — Nuova interfaccia da gestionale. Menu laterale (PC) / barra in basso (telefono)
           con le sezioni Consegne, Giri e Riepilogo. Tabella con filtri per colonna
           come Excel (ordina, cerca, selezione multipla a spunte), etichette dei filtri
@@ -418,6 +421,35 @@ button.kpi:hover{border-color:#cbd5e1}
   .qa a{font-size:12px}
   .zrow{grid-template-columns:110px 1fr 44px}
 }
+/* ---------- stampa ---------- */
+#stampa{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm 10mm 12mm}
+  html,body{height:auto;background:#fff}
+  body>*:not(#stampa){display:none!important}
+  #stampa{display:block;color:#000;font:10pt/1.3 Inter,Arial,sans-serif}
+  .pg{page-break-after:always;break-after:page}
+  .pg:last-child{page-break-after:auto;break-after:auto}
+  .sh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:5px;margin-bottom:6px}
+  .sh h1{font-size:16pt;margin:0;letter-spacing:-.01em}
+  .sh .r{text-align:right;font-size:9pt;color:#333}
+  .carico{font-size:9pt;margin:0 0 8px;color:#222}
+  .carico b{font-weight:700}
+  table.st{width:100%;border-collapse:collapse;table-layout:fixed}
+  .st thead{display:table-header-group}
+  .st th{font-size:8pt;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1px solid #000;padding:3px 5px;color:#333}
+  .st td{border-bottom:1px solid #bbb;padding:5px 5px;vertical-align:top;overflow-wrap:anywhere}
+  .st tr{page-break-inside:avoid;break-inside:avoid}
+  .st .box{width:13px;height:13px;border:1.5px solid #000;display:inline-block;border-radius:2px;text-align:center;line-height:11px;font-size:10px;font-weight:700}
+  .st .az{font-weight:700;font-size:10.5pt}
+  .st .sub{font-size:8.5pt;color:#444}
+  .st .tp{font-weight:700;font-size:11pt}
+  .st tr.fatto td{color:#888}
+  .st tr.fatto .az{text-decoration:line-through}
+  .st tr.gr td{border-bottom:1.5px solid #000;padding-top:10px;font-weight:700;font-size:10.5pt}
+  .st .nb{font-size:8.5pt}
+  .sf{margin-top:8px;font-size:8pt;color:#555;display:flex;justify-content:space-between}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -457,6 +489,7 @@ button.kpi:hover{border-color:#cbd5e1}
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
 </svg>
 
@@ -490,7 +523,7 @@ button.kpi:hover{border-color:#cbd5e1}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.01</div>
+    <div class="ver">v02.02</div>
   </aside>
 
   <div class="main">
@@ -517,6 +550,7 @@ button.kpi:hover{border-color:#cbd5e1}
 <div class="pop hidden" id="pop"></div>
 <div id="modal-root"></div>
 <div id="toast"></div>
+<div id="stampa"></div>
 <datalist id="dl-Giro"></datalist><datalist id="dl-Zona"></datalist><datalist id="dl-Localita"></datalist><datalist id="dl-Sottozona"></datalist><datalist id="dl-Prov"></datalist>
 
 <script>
@@ -525,7 +559,7 @@ button.kpi:hover{border-color:#cbd5e1}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.01';
+const VERSIONE = '02.02';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -881,7 +915,8 @@ function renderConsegne(){
       <button class="btn ${UI.ver ? 'on' : ''}" id="btn-ver">${ic('alert','s')}Da verificare</button>
       <button class="btn ${UI.group ? 'on' : ''}" id="btn-grp" title="Raggruppa le righe">${ic('layers','s')}${UI.group ? 'Per ' + esc((ETICHETTA[UI.group] || UI.group).toLowerCase()) : ''}</button>
       <button class="btn" id="btn-cols" title="Colonne visibili">${ic('cols','s')}</button>
-      <button class="btn" id="btn-csv" title="Esporta la vista in CSV (Excel)">${ic('dl','s')}</button>` : '') +
+      <button class="btn" id="btn-csv" title="Esporta la vista in CSV (Excel)">${ic('dl','s')}</button>
+      <button class="btn" id="btn-print" title="Stampa la vista (o solo le righe selezionate)">${ic('print','s')}</button>` : '') +
     `<button class="btn" id="btn-modo" title="${grid ? 'Passa alla vista a schede' : 'Passa alla vista tabella'}">${ic(grid ? 'cards' : 'grid', 's')}</button>`;
   const fm = $('#btn-fm');
   if (fm) { fm.className = 'btn' + (nf ? ' on' : ''); fm.innerHTML = `${ic('sliders','s')}Filtri${nf ? `<span class="badge">${nf}</span>` : ''}`; }
@@ -1319,6 +1354,7 @@ function aggiornaBulk(){
     <button class="bb" data-b="Giro">${ic('route','s')}Giro</button>
     <button class="bb" data-b="fatte">${ic('check','s')}Segna fatte</button>
     <button class="bb" data-b="altro">${ic('edit','s')}Altro</button>
+    <button class="bb" data-b="stampa">${ic('print','s')}Stampa</button>
     <button class="bb x" data-b="x" title="Deseleziona">${ic('x','s')}</button>`;
 }
 function applicaBlocco(k, v){
@@ -1355,6 +1391,7 @@ function renderGiri(){
         pulsanti += `<a class="btn ${i === 0 ? 'pri' : ''}" href="${linkPercorso(pezzo)}" target="_blank" rel="noopener">${ic('nav','s')}${aperte.length > 10 ? `Percorso ${i + 1}–${i + pezzo.length}` : `Avvia percorso (${pezzo.length} tappe)`}</a>`;
       }
     }
+    if (conPercorso && tappe.length) pulsanti += `<button class="btn" data-stampa-giro="${esc(tappe[0].Giro)}" title="Stampa questo giro">${ic('print','s')}Stampa</button>`;
     return `<div class="giro">
       <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)}</span></div>${inc.map(i => avatar(i)).join('')}</div>
       <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length}</small></div>
@@ -1370,7 +1407,7 @@ function renderGiri(){
   const totG = giri.reduce((t, x) => t + x.tappe.length, 0), fattiG = giri.reduce((t, x) => t + x.tappe.filter(chiuso).length, 0);
   p.innerHTML = `
     <div class="ph"><div><h1>Giri</h1><p>${giri.length} giri · ${fattiG}/${totG} tappe completate · il percorso parte dalla tua posizione e salta le tappe già fatte</p></div></div>
-    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button></div>
+    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
     <div class="ggrid">
       ${giri.map(x => { const [l, ...resto] = x.g.split(' - '); const lt = l.trim(); return card('Giro ' + lt, esc(lt.charAt(0)), resto.join(' - ') || x.g, x.tappe, true); }).join('')}
       ${daOrg.length ? card('Da organizzare', ic('alert'), 'Consegne a mano senza giro: assegnalo dalla tabella', daOrg, false, true) : ''}
@@ -1424,6 +1461,72 @@ function renderRiepilogo(){
     <div class="card"><h2>${ic('map','s')}Per zona</h2>
       ${zone.map(z => { const rr = att.filter(r => (val(r,'Zona') || 'Senza zona') === z), f = rr.filter(chiuso).length; return `<div class="zrow"><span>${esc(z)}</span><div class="bar"><i style="width:${rr.length ? f / rr.length * 100 : 0}%"></i></div><span class="n num">${f}/${rr.length}</span></div>`; }).join('')}
     </div>`;
+}
+
+/* =================================================================
+   STAMPA
+   ================================================================= */
+function righeStampa(lista, gruppo){
+  let h = '', gPrec = null;
+  lista.forEach(r => {
+    if (gruppo) {
+      const g = val(r, gruppo) || 'Senza ' + (ETICHETTA[gruppo] || gruppo).toLowerCase();
+      if (g !== gPrec) { h += `<tr class="gr"><td colspan="7">${esc(g)} · ${lista.filter(x => (val(x, gruppo) || 'Senza ' + (ETICHETTA[gruppo] || gruppo).toLowerCase()) === g).length}</td></tr>`; gPrec = g; }
+    }
+    const fatto = chiuso(r);
+    const ind = [val(r,'Indirizzo'), [val(r,'CAP'), val(r,'Localita')].filter(Boolean).join(' ') + (val(r,'Prov') ? ` (${val(r,'Prov')})` : '')].filter(x => x.trim()).join(', ');
+    const note = [val(r,'Note'), r.Stato !== 'Da consegnare' ? r.Stato : '', val(r,'Incaricato') ? 'Inc. ' + r.Incaricato : ''].filter(Boolean).join(' · ');
+    h += `<tr class="${fatto ? 'fatto' : ''}">
+      <td><span class="box">${fatto ? '✓' : ''}</span></td>
+      <td class="tp">${esc(codiceGiro(r) || '')}</td>
+      <td><div class="az">${esc(r.Azienda)}</div><div class="sub">${esc(val(r,'Referente'))}</div></td>
+      <td>${ind ? esc(ind) : '<i>indirizzo mancante</i>'}</td>
+      <td class="nb">${esc(val(r,'Telefono'))}</td>
+      <td class="nb">${esc(val(r,'Cadeau'))}</td>
+      <td class="nb">${esc(note)}</td></tr>`;
+  });
+  return h;
+}
+function paginaStampa(titolo, sotto, lista, gruppo){
+  const daFare = lista.filter(r => !chiuso(r));
+  const cad = {}; daFare.forEach(r => { const k = val(r,'Cadeau') || 'senza tipo'; cad[k] = (cad[k] || 0) + 1; });
+  return `<section class="pg">
+    <div class="sh"><div><h1>${esc(titolo)}</h1>${sotto ? `<div style="font-size:9.5pt;margin-top:2px">${esc(sotto)}</div>` : ''}</div>
+      <div class="r">Cadeaux Natale 2026 · Deejay Choice<br>${lista.length} consegne · ${lista.length - daFare.length} già fatte</div></div>
+    <p class="carico"><b>Da caricare (${daFare.length}):</b> ${Object.keys(cad).sort(cmp).map(k => `${esc(k)} × <b>${cad[k]}</b>`).join(' &nbsp;·&nbsp; ') || '—'}</p>
+    <table class="st"><colgroup><col style="width:22px"><col style="width:34px"><col style="width:24%"><col style="width:26%"><col style="width:12%"><col style="width:11%"><col></colgroup>
+      <thead><tr><th></th><th>#</th><th>Azienda / referente</th><th>Indirizzo</th><th>Telefono</th><th>Cadeau</th><th>Note</th></tr></thead>
+      <tbody>${righeStampa(lista, gruppo)}</tbody></table>
+    <div class="sf"><span>Stampato il ${esc(ora().split(' ').map((x, i) => i ? x : x.split('-').reverse().join('/')).join(' alle '))} da ${esc(op() || '—')}</span><span>Firma: ______________________</span></div>
+  </section>`;
+}
+function stampa(html){
+  $('#stampa').innerHTML = html;
+  setTimeout(() => { window.print(); }, 60);
+}
+window.addEventListener('afterprint', () => { $('#stampa').innerHTML = ''; });
+function descrizioneFiltri(){
+  const parti = [];
+  const t = TABS.find(t => t[0] === UI.tab); if (t && UI.tab !== 'tutti') parti.push(t[1]);
+  for (const k in UI.CF) parti.push(`${ETICHETTA[k] || k}: ${UI.CF[k].join(', ')}`);
+  if (UI.mie) parti.push('solo ' + op()); if (UI.ver) parti.push('da verificare'); if (q) parti.push(`ricerca “${q}”`);
+  return parti.join(' · ');
+}
+function stampaConsegne(lista, sotto){
+  if (!lista.length) { toast('Niente da stampare'); return; }
+  const gruppo = UI.group || '';
+  const lst = gruppo ? lista.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : lista;
+  stampa(paginaStampa('Elenco consegne', sotto || descrizioneFiltri(), lst, gruppo));
+}
+function tappeGiro(g){
+  const tp = r => (r.Tappa === '' || r.Tappa == null || isNaN(Number(r.Tappa))) ? 999 : Number(r.Tappa);
+  return righe.filter(r => r.Giro === g && r.Stato !== 'Annullato').sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda));
+}
+function paginaGiro(g){
+  const tappe = tappeGiro(g);
+  const [l, ...resto] = g.split(' - ');
+  const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
+  return paginaStampa('Giro ' + l.trim() + (resto.length ? ' · ' + resto.join(' - ') : ''), inc.length ? 'Incaricato: ' + inc.join(', ') : 'Incaricato: ____________', tappe, '');
 }
 
 /* =================================================================
@@ -1490,6 +1593,14 @@ document.addEventListener('click', e => {
   if (t.closest('#btn-fm')) { apriFiltriMobile(); return; }
   if (t.closest('#btn-modo')) { UI.modo = vistaGriglia() ? 'schede' : 'tabella'; salvaUI(); render(); return; }
   if (t.closest('#btn-csv')) { esportaCsv(); return; }
+  if (t.closest('#btn-print')) { stampaConsegne(selezionate.size ? righe.filter(r => selezionate.has(String(r.ID))).sort(ordina) : visibili(), selezionate.size ? `${selezionate.size} consegne selezionate` : ''); return; }
+  const sg = t.closest('[data-stampa-giro]'); if (sg) { stampa(paginaGiro(sg.dataset.stampaGiro)); return; }
+  if (t.closest('#btn-stampa-giri')) {
+    let nomi = [...new Set(righe.filter(r => val(r,'Giro')).map(r => r.Giro))].sort(cmp);
+    if (UI.giriMiei) nomi = nomi.filter(g => tappeGiro(g).some(r => val(r,'Incaricato') === op()));
+    if (!nomi.length) { toast('Nessun giro da stampare'); return; }
+    stampa(nomi.map(paginaGiro).join('')); return;
+  }
   if (t.closest('#btn-grp')) {
     const b = t.closest('#btn-grp');
     menu(b, [{ h:'Raggruppa per' }, ...[['','Nessun raggruppamento'],['Giro','Giro'],['Zona','Zona'],['Incaricato','Incaricato'],['Localita','Località'],['Cadeau','Cadeau'],['Stato','Stato'],['Categoria','Categoria']]
@@ -1515,6 +1626,7 @@ document.addEventListener('click', e => {
     else if (a === 'Incaricato' || a === 'Stato') menu(bb, vociCampo(a, null, true), x => conferma(`${ETICHETTA[a]}: ${x.value || 'nessuno'}`, `Applicare a ${n} ${n === 1 ? 'consegna' : 'consegne'}?`, () => applicaBlocco(a, x.value), 'Applica'));
     else if (a === 'Giro') chiediValore(`Imposta giro su ${n} consegne`, 'Giro', x => applicaBlocco('Giro', x));
     else if (a === 'fatte') conferma('Segna come fatte', `Segnare ${n} consegne come consegnate/spedite?`, () => { const k = modificaMolte([...selezionate], r => !chiuso(r) ? { Stato: statoFatto(r) } : null); toast(`${k} consegne segnate come fatte`); }, 'Segna fatte');
+    else if (a === 'stampa') stampaConsegne(righe.filter(r => selezionate.has(String(r.ID))).sort(ordina), `${n} consegne selezionate`);
     else if (a === 'altro') menu(bb, [{ h:'Modifica campo' }, ...['Zona','Cadeau','Modalita','Categoria','Note','Tappa','Localita'].map(k => ({ value:k, label: ETICHETTA[k] || k }))], x => chiediValore(`Modifica ${n} consegne`, x.value, v => applicaBlocco(x.value, x.value === 'Tappa' && v !== '' && !isNaN(v) ? Number(v) : v)));
     return;
   }
