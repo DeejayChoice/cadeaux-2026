@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14352a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cadeaux">
+<title>Cadeaux 2026 · DCE</title>
+<!--
+  CADEAUX NATALE 2026 — Gestionale consegne (frontend)
+  Deejay Choice Eventi
+
+  VERSIONE: 00.01
+
+  CHANGELOG
+  00.01 — Prima versione: accesso con PIN e sigla operatore, elenco consegne
+          con ricerca e filtri (stato, zona, giro, incaricato, cadeau, categoria,
+          "le mie", "da verificare"), ordinamento per giro/zona/azienda/località,
+          scheda con Maps, Naviga, Chiama, WhatsApp, spunta consegnato con un tocco,
+          modifica di tutti i dati e note, coda offline con invio automatico.
+
+  Backend: Google Apps Script (Cadeaux2026_Code_v00.01.gs) collegato al Google Sheet.
+-->
+<style>
+:root{
+  --verde:#14352a; --verde2:#1f4d3d; --oro:#c9a227; --rosso:#b3261e;
+  --bg:#f4f1ea; --card:#fff; --testo:#1c1b19; --muted:#6b675f; --linea:#e4dfd3;
+  --ok:#2e7d32; --ok-bg:#e6f2e6; --warn:#8a5a00; --warn-bg:#fff3d6;
+  --blu:#1d4f91; --blu-bg:#e7eef9; --viola:#5b3a8c; --viola-bg:#efe8f8;
+  --r:14px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--testo);
+  font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:20;background:var(--verde);color:#fff;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hrow{display:flex;align-items:center;gap:10px}
+.titolo{font-weight:700;font-size:18px;letter-spacing:.2px;flex:1;white-space:nowrap}
+.titolo small{font-weight:500;color:var(--oro);font-size:11px;margin-left:6px;vertical-align:2px}
+.pill{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;
+  border-radius:999px;padding:5px 10px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.pill.sync-ok::before{content:"";width:8px;height:8px;border-radius:50%;background:#7bd389}
+.pill.sync-q::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--oro)}
+.pill.sync-off::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff8a80}
+.iconbtn{background:none;border:0;color:#fff;font-size:20px;padding:4px 6px;line-height:1}
+.progress{margin-top:10px;height:6px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--oro);width:0;transition:width .4s}
+.stat{margin-top:6px;font-size:12.5px;color:#d9e6df}
+
+/* ---------- toolbar ---------- */
+.tools{position:sticky;top:var(--hh,110px);z-index:15;background:var(--bg);padding:10px 12px 6px;
+  border-bottom:1px solid var(--linea)}
+.searchrow{display:flex;gap:8px}
+.search{flex:1;border:1px solid var(--linea);background:#fff;border-radius:12px;padding:10px 12px;outline:none}
+.search:focus{border-color:var(--verde2)}
+.btn-f{border:1px solid var(--linea);background:#fff;border-radius:12px;padding:0 12px;font-weight:600;position:relative}
+.btn-f .n{position:absolute;top:-6px;right:-6px;background:var(--rosso);color:#fff;border-radius:999px;
+  font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;white-space:nowrap}
+.chip b{font-weight:700;margin-left:4px}
+.chip.on{background:var(--verde);border-color:var(--verde);color:#fff}
+
+/* ---------- elenco ---------- */
+main{padding:6px 12px calc(30px + var(--safe-b))}
+.gruppo{margin:16px 2px 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  display:flex;justify-content:space-between}
+.card{background:var(--card);border-radius:var(--r);margin:8px 0;box-shadow:0 1px 2px rgba(0,0,0,.06);
+  border:1px solid var(--linea);overflow:hidden}
+.card.fatto{opacity:.62}
+.card.fatto .az{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.35)}
+.cbody{padding:12px 12px 8px;display:flex;gap:10px}
+.tappa{flex:none;width:38px;height:38px;border-radius:10px;background:var(--verde);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1}
+.tappa small{font-size:9px;font-weight:600;opacity:.8;margin-top:2px}
+.tappa.vuota{background:#e9e5da;color:var(--muted)}
+.cinfo{flex:1;min-width:0}
+.az{font-weight:700;font-size:15.5px}
+.ref{color:var(--muted);font-size:13.5px;margin-top:1px}
+.ind{font-size:13.5px;margin-top:5px}
+.ind.manca{color:var(--rosso);font-weight:600}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.b{font-size:11.5px;border-radius:6px;padding:2px 7px;background:#f0ece2;color:#4a463e;font-weight:600}
+.b.st-dc{background:var(--warn-bg);color:var(--warn)}
+.b.st-ds{background:var(--blu-bg);color:var(--blu)}
+.b.st-ev{background:var(--viola-bg);color:var(--viola)}
+.b.st-ok{background:var(--ok-bg);color:var(--ok)}
+.b.st-an{background:#eee;color:#777}
+.b.warn{background:#fde7e5;color:var(--rosso)}
+.b.cad{background:#f6efd9;color:#6d5410}
+.b.pend{background:var(--oro);color:#fff}
+.azioni{display:flex;border-top:1px solid var(--linea)}
+.azioni>*{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 4px;
+  background:none;border:0;border-right:1px solid var(--linea);font-size:13px;font-weight:600;color:var(--verde2);text-decoration:none}
+.azioni>*:last-child{border-right:0}
+.azioni .dis{color:#bbb;pointer-events:none}
+.azioni .check{flex:1.4;color:var(--ok)}
+.azioni .check.on{background:var(--ok);color:#fff}
+.vuoto{text-align:center;color:var(--muted);padding:40px 10px}
+
+/* ---------- fogli (bottom sheet) ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:18px 18px 0 0;
+  max-height:92vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s ease}
+.sheet.on{transform:none}
+.sheet .sh-h{padding:12px 16px 10px;border-bottom:1px solid var(--linea);display:flex;align-items:center;gap:10px}
+.sheet .sh-h h3{margin:0;font-size:17px;flex:1}
+.sheet .sh-b{overflow-y:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
+.sheet .sh-f{padding:10px 16px calc(12px + var(--safe-b));border-top:1px solid var(--linea);display:flex;gap:8px}
+.grab{width:40px;height:4px;border-radius:2px;background:#ddd;margin:8px auto 0}
+.x{background:#f0ece2;border:0;border-radius:50%;width:32px;height:32px;font-size:18px;line-height:1}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.inp{width:100%;border:1px solid var(--linea);border-radius:10px;padding:10px 11px;background:#fff;outline:none}
+.inp:focus{border-color:var(--verde2)}
+textarea.inp{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:0 10px}
+.bp{flex:1;border:0;border-radius:12px;padding:13px;font-weight:700;background:var(--verde);color:#fff}
+.bs{border:1px solid var(--linea);border-radius:12px;padding:13px 14px;font-weight:600;background:#fff}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--linea)}
+.tog input{width:22px;height:22px;accent-color:var(--verde)}
+.dett-az{font-size:19px;font-weight:700}
+.dett-act{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.dett-act a,.dett-act button{border:1px solid var(--linea);border-radius:12px;padding:10px 4px;text-align:center;
+  text-decoration:none;color:var(--verde2);font-weight:600;font-size:12.5px;background:#fff}
+.dett-act .ico{display:block;font-size:20px;margin-bottom:2px}
+.dett-act .dis{opacity:.35;pointer-events:none}
+.bigcheck{width:100%;margin:8px 0 4px;border:2px solid var(--ok);color:var(--ok);background:#fff;border-radius:14px;padding:14px;font-weight:800;font-size:16px}
+.bigcheck.on{background:var(--ok);color:#fff}
+.verif{background:#fde7e5;color:#7d1b14;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.verif ul{margin:4px 0 6px;padding-left:18px}
+.verif button{border:0;background:#fff;color:var(--rosso);border-radius:8px;padding:6px 10px;font-weight:700;font-size:12.5px}
+.info{font-size:12.5px;color:var(--muted);margin-top:12px}
+
+/* ---------- login ---------- */
+#login{position:fixed;inset:0;z-index:60;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#login .box{width:100%;max-width:360px}
+#login h1{margin:0 0 4px;font-size:28px}
+#login p{margin:0 0 22px;color:#cfe0d7}
+#login .inp{background:#fff;color:var(--testo);border:0;padding:13px;font-size:17px}
+#login label.f{color:#cfe0d7}
+#login .bp{width:100%;margin-top:18px;background:var(--oro);color:#1c1b19;font-size:16px}
+#login .err{color:#ffb4ab;margin-top:10px;min-height:20px;font-size:14px}
+#login details{margin-top:18px;color:#cfe0d7;font-size:13px}
+.sigle{display:flex;gap:8px;flex-wrap:wrap}
+.sigle button{flex:1;min-width:60px;border:2px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:12px;padding:12px 0;font-weight:700;font-size:16px}
+.sigle button.on{border-color:var(--oro);background:var(--oro);color:#1c1b19}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-20px);background:#222;color:#fff;
+  padding:10px 16px;border-radius:12px;font-size:14px;z-index:80;opacity:0;transition:all .25s;max-width:92vw;text-align:center;
+  pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:none;border:0;color:var(--oro);font-weight:700;margin-left:10px}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login" class="hidden">
+  <div class="box">
+    <h1>🎁 Cadeaux 2026</h1>
+    <p>Deejay Choice Eventi · consegne di Natale</p>
+    <label class="f">Chi sei?</label>
+    <div class="sigle" id="sigle"></div>
+    <input class="inp" id="sigla-altro" placeholder="Altra sigla (es. TA)" maxlength="4" style="margin-top:8px;text-transform:uppercase">
+    <label class="f">PIN</label>
+    <input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+    <button class="bp" id="btn-entra">Entra</button>
+    <div class="err" id="login-err"></div>
+    <details><summary>Impostazioni avanzate</summary>
+      <label class="f">URL backend (Apps Script /exec)</label>
+      <input class="inp" id="url" style="font-size:13px">
+    </details>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<header id="hdr">
+  <div class="hrow">
+    <div class="titolo">🎁 Cadeaux 2026<small>v00.01</small></div>
+    <span class="pill sync-ok" id="sync" title="Stato sincronizzazione">…</span>
+    <button class="pill" id="btn-op" title="Cambia operatore">MB</button>
+    <button class="iconbtn" id="btn-reload" title="Aggiorna">⟳</button>
+  </div>
+  <div class="progress"><i id="prog"></i></div>
+  <div class="stat" id="stat">Caricamento…</div>
+</header>
+
+<div class="tools" id="tools">
+  <div class="searchrow">
+    <input class="search" id="q" type="search" placeholder="Cerca azienda, referente, località…" autocomplete="off">
+    <button class="btn-f" id="btn-filtri">Filtri<span class="n hidden" id="nfiltri">0</span></button>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<main id="lista"></main>
+
+<!-- ============ FOGLIO FILTRI ============ -->
+<div class="overlay" id="ov"></div>
+<div class="sheet" id="sh-filtri">
+  <div class="grab"></div>
+  <div class="sh-h"><h3>Filtri e ordinamento</h3><button class="x" data-close>×</button></div>
+  <div class="sh-b">
+    <label class="f">Ordina per</label>
+    <select class="inp" id="f-ord">
+      <option value="giro">Giro e tappa</option>
+      <option value="zona">Zona</option>
+      <option value="loc">Località</option>
+      <option value="az">Azienda A–Z</option>
+    </select>
+    <div class="grid2">
+      <div><label class="f">Zona</label><select class="inp" id="f-zona"></select></div>
+      <div><label class="f">Giro</label><select class="inp" id="f-giro"></select></div>
+      <div><label class="f">Incaricato</label><select class="inp" id="f-inc"></select></div>
+      <div><label class="f">Cadeau</label><select class="inp" id="f-cad"></select></div>
+      <div><label class="f">Categoria</label><select class="inp" id="f-cat"></select></div>
+      <div><label class="f">Modalità</label><select class="inp" id="f-mod"></select></div>
+    </div>
+    <div class="tog"><span>Solo le mie consegne</span><input type="checkbox" id="f-mie"></div>
+    <div class="tog"><span>Solo da verificare ⚠</span><input type="checkbox" id="f-ver"></div>
+    <div class="tog"><span>Senza indirizzo</span><input type="checkbox" id="f-noind"></div>
+    <div class="tog"><span>Senza telefono</span><input type="checkbox" id="f-notel"></div>
+  </div>
+  <div class="sh-f"><button class="bs" id="btn-reset">Azzera</button><button class="bp" data-close>Mostra risultati</button></div>
+</div>
+
+<!-- ============ FOGLIO DETTAGLIO ============ -->
+<div class="sheet" id="sh-dett">
+  <div class="grab"></div>
+  <div class="sh-h"><h3 id="d-tit">Consegna</h3><button class="x" data-close>×</button></div>
+  <div class="sh-b" id="d-body"></div>
+  <div class="sh-f"><button class="bs" data-close>Chiudi</button><button class="bp" id="btn-salva">Salva modifiche</button></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =================================================================
+   CONFIGURAZIONE
+   ================================================================= */
+const VERSIONE = '00.01';
+const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
+const SIGLE = ['MB', 'LP', 'ME'];
+const STATI_CHIUSI = ['Consegnato', 'Spedito'];
+const K = { url:'cad26_url', pin:'cad26_pin', op:'cad26_op', cache:'cad26_cache', coda:'cad26_coda', filtri:'cad26_filtri' };
+
+/* =================================================================
+   STATO
+   ================================================================= */
+let righe = [], liste = {}, magazzino = [];
+let coda = leggi(K.coda, []);
+let F = Object.assign({ q:'', stato:'attivi', ord:'giro', zona:'', giro:'', inc:'', cad:'', cat:'', mod:'', mie:false, ver:false, noind:false, notel:false }, leggi(K.filtri, {}));
+F.q = '';
+let aperto = null;          // ID della scheda aperta
+let invioInCorso = false;
+
+/* =================================================================
+   UTILITÀ
+   ================================================================= */
+function leggi(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } }
+function scrivi(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const ora = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const op = () => localStorage.getItem(K.op) || '';
+const url = () => localStorage.getItem(K.url) || URL_DEFAULT;
+const pin = () => localStorage.getItem(K.pin) || '';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function toast(msg, azione, fn, ms){
+  const t = $('#toast');
+  t.innerHTML = esc(msg) + (azione ? ` <button>${esc(azione)}</button>` : '');
+  if (azione) t.querySelector('button').onclick = () => { t.classList.remove('on'); fn(); };
+  t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms || (azione ? 5000 : 2600));
+}
+
+function indirizzoCompleto(r){
+  const a = [r.Indirizzo, [r.CAP, r.Localita].filter(Boolean).join(' '), r.Prov].filter(Boolean).join(', ');
+  return a ? a + ', Italia' : '';
+}
+function linkMaps(r){
+  const ind = r.Indirizzo ? indirizzoCompleto(r) : [r.Azienda, r.Localita, r.Prov].filter(Boolean).join(' ');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ind);
+}
+function linkNaviga(r){
+  if (!r.Indirizzo) return '';
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(indirizzoCompleto(r));
+}
+function telDigits(t){ let d = String(t||'').replace(/[^\d+]/g,''); return d; }
+function linkTel(r){ const d = telDigits(r.Telefono); return d ? 'tel:' + d : ''; }
+function linkWa(r){
+  let d = String(r.Telefono||'').replace(/\D/g,'');
+  if (!d) return '';
+  if (!String(r.Telefono).trim().startsWith('+') && !d.startsWith('39')) d = '39' + d;
+  return 'https://wa.me/' + d;
+}
+const chiuso = r => STATI_CHIUSI.includes(r.Stato);
+const haVerifica = r => String(r.Verifica || '').trim() !== '';
+function statoBase(r){
+  if (r.Modalita === 'Spedizione') return 'Da spedire';
+  if (String(r.Orig_Cons||'').trim().toUpperCase() === 'E') return 'In evento';
+  return 'Da consegnare';
+}
+function classeStato(s){
+  return { 'Da consegnare':'st-dc', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || '';
+}
+const inCoda = id => coda.some(o => String(o.id) === String(id));
+
+/* =================================================================
+   COMUNICAZIONE CON IL BACKEND
+   ================================================================= */
+async function api(params, body){
+  const u = url() + '?' + new URLSearchParams(params).toString();
+  const opt = body ? { method:'POST', body: JSON.stringify(body) } : { method:'GET' };
+  const res = await fetch(u, opt);   // POST senza header = text/plain → nessun preflight CORS
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  return j;
+}
+
+async function carica(silenzioso){
+  try{
+    const j = await api({ action:'list', token: pin() });
+    if (!j.ok) {
+      if (/PIN/.test(j.errore || '')) { mostraLogin(j.errore); return false; }
+      throw new Error(j.errore || 'Errore');
+    }
+    righe = j.righe || []; liste = j.liste || {}; magazzino = j.magazzino || [];
+    coda.forEach(o => applicaLocale(o.id, o.fields, o.operatore, true));
+    scrivi(K.cache, { righe: j.righe, liste, magazzino, quando: j.aggiornato });
+    render();
+    if (!silenzioso) toast('Dati aggiornati');
+    return true;
+  }catch(e){
+    if (!silenzioso) toast('Non riesco a collegarmi: uso i dati salvati sul telefono');
+    aggiornaSync(true);
+    return false;
+  }
+}
+
+async function invia(){
+  if (invioInCorso || !coda.length) { aggiornaSync(); return; }
+  if (!navigator.onLine) { aggiornaSync(true); return; }
+  invioInCorso = true; aggiornaSync();
+  const pacchetto = coda.slice(0, 40);
+  try{
+    const j = await api({}, { action:'batch', token: pin(), operatore: op(), ops: pacchetto });
+    if (j.errore && /PIN/.test(j.errore)) { invioInCorso = false; mostraLogin(j.errore); return; }
+    const esiti = j.esiti || [];
+    const fatti = new Set();
+    esiti.forEach(e => {
+      if (e.ok || /non trovata/i.test(e.errore || '')) fatti.add(e.opId);
+      if (!e.ok && e.errore) toast('ID ' + e.id + ': ' + e.errore);
+    });
+    coda = coda.filter(o => !fatti.has(o.opId));
+    scrivi(K.coda, coda);
+    // aggiorna le righe con quanto restituito dal server (se non ci sono altre modifiche in coda)
+    esiti.forEach(e => {
+      if (e.ok && e.riga && !inCoda(e.id)) {
+        const i = righe.findIndex(r => String(r.ID) === String(e.id));
+        if (i >= 0) righe[i] = e.riga;
+      }
+    });
+    salvaCache();
+  }catch(e){
+    aggiornaSync(true);
+  }finally{
+    invioInCorso = false;
+    render();
+    if (coda.length && navigator.onLine) setTimeout(invia, 1500);
+  }
+}
+
+function salvaCache(){
+  const c = leggi(K.cache, {});
+  c.righe = righe; scrivi(K.cache, c);
+}
+
+/* =================================================================
+   MODIFICHE
+   ================================================================= */
+function applicaLocale(id, fields, operatore, silenzioso){
+  const r = righe.find(x => String(x.ID) === String(id));
+  if (!r) return;
+  Object.assign(r, fields);
+  if ('Stato' in fields) {
+    if (STATI_CHIUSI.includes(fields.Stato)) {
+      if (!r.Consegnato_il) r.Consegnato_il = ora();
+      if (!r.Consegnato_da) r.Consegnato_da = operatore;
+    } else { r.Consegnato_il = ''; r.Consegnato_da = ''; }
+  }
+  r.Aggiornato_il = ora();
+}
+
+function modifica(id, fields){
+  if (!Object.keys(fields).length) return;
+  const o = { opId: uid(), id, fields, operatore: op(), ts: ora() };
+  coda.push(o); scrivi(K.coda, coda);
+  applicaLocale(id, fields, o.operatore);
+  salvaCache();
+  render();
+  invia();
+}
+
+function spunta(id){
+  const r = righe.find(x => String(x.ID) === String(id));
+  if (!r) return;
+  const prima = r.Stato;
+  const nuovo = chiuso(r) ? statoBase(r) : (r.Modalita === 'Spedizione' ? 'Spedito' : 'Consegnato');
+  modifica(id, { Stato: nuovo });
+  if (STATI_CHIUSI.includes(nuovo)) toast(`${r.Azienda}: ${nuovo.toLowerCase()} ✓`, 'Annulla', () => modifica(id, { Stato: prima }));
+  if (String(aperto) === String(id)) apriDettaglio(id);
+}
+
+/* =================================================================
+   FILTRI
+   ================================================================= */
+const CHIPS = [
+  ['attivi', 'Da fare', r => !chiuso(r) && r.Stato !== 'Annullato'],
+  ['Da consegnare', 'Da consegnare', r => r.Stato === 'Da consegnare'],
+  ['In evento', 'In evento', r => r.Stato === 'In evento'],
+  ['Da spedire', 'Da spedire', r => r.Stato === 'Da spedire'],
+  ['fatti', 'Fatti', r => chiuso(r)],
+  ['tutti', 'Tutti', () => true],
+];
+
+function passaFiltri(r, ignoraStato){
+  if (!ignoraStato) { const c = CHIPS.find(c => c[0] === F.stato); if (c && !c[2](r)) return false; }
+  if (F.zona && (r.Zona || '—') !== F.zona) return false;
+  if (F.giro && (r.Giro || '—') !== F.giro) return false;
+  if (F.inc && (r.Incaricato || '—') !== F.inc) return false;
+  if (F.cad && r.Cadeau !== F.cad) return false;
+  if (F.cat && r.Categoria !== F.cat) return false;
+  if (F.mod && r.Modalita !== F.mod) return false;
+  if (F.mie && r.Incaricato !== op()) return false;
+  if (F.ver && !haVerifica(r)) return false;
+  if (F.noind && r.Indirizzo) return false;
+  if (F.notel && r.Telefono) return false;
+  if (F.q) {
+    const t = norm([r.Azienda, r.Referente, r.Localita, r.Indirizzo, r.Note, r.Giro, r.Telefono, r.ID].join(' '));
+    if (!norm(F.q).split(/\s+/).every(p => t.includes(p))) return false;
+  }
+  return true;
+}
+function nFiltri(){
+  return ['zona','giro','inc','cad','cat','mod'].filter(k => F[k]).length + ['mie','ver','noind','notel'].filter(k => F[k]).length;
+}
+
+function valoriUnici(campo){
+  const s = new Set(righe.map(r => r[campo] || '—'));
+  return [...s].sort((a,b) => a === '—' ? 1 : b === '—' ? -1 : String(a).localeCompare(String(b), 'it', {numeric:true}));
+}
+function riempiSelect(sel, campo, label){
+  const v = F[sel.dataset.k];
+  sel.innerHTML = `<option value="">${label}</option>` + valoriUnici(campo).map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+}
+
+/* =================================================================
+   RENDER ELENCO
+   ================================================================= */
+function ordina(a, b){
+  const s = (x, y) => String(x||'').localeCompare(String(y||''), 'it', {numeric:true});
+  const tp = r => (r.Tappa === '' || r.Tappa == null) ? 999 : Number(r.Tappa);
+  if (F.ord === 'az') return s(a.Azienda, b.Azienda) || s(a.Referente, b.Referente);
+  if (F.ord === 'loc') return s(a.Localita || 'zzz', b.Localita || 'zzz') || s(a.Azienda, b.Azienda);
+  if (F.ord === 'zona') return s(a.Zona || 'zzz', b.Zona || 'zzz') || s(a.Localita, b.Localita) || s(a.Azienda, b.Azienda);
+  return s(a.Giro || 'zzz', b.Giro || 'zzz') || tp(a) - tp(b) || s(a.Zona || 'zzz', b.Zona || 'zzz') || s(a.Azienda, b.Azienda);
+}
+function chiaveGruppo(r){
+  if (F.ord === 'giro') return r.Giro ? 'Giro ' + r.Giro : 'Senza giro';
+  if (F.ord === 'zona') return r.Zona || 'Senza zona';
+  if (F.ord === 'loc') return r.Localita || 'Senza località';
+  return '';
+}
+
+function render(){
+  // statistiche
+  const tot = righe.filter(r => r.Stato !== 'Annullato').length;
+  const fatti = righe.filter(chiuso).length;
+  const cnt = s => righe.filter(r => r.Stato === s).length;
+  $('#prog').style.width = tot ? (fatti / tot * 100) + '%' : 0;
+  $('#stat').textContent = `${fatti}/${tot} fatti · ${cnt('Da consegnare')} da consegnare · ${cnt('In evento')} in evento · ${cnt('Da spedire')} da spedire`;
+  $('#btn-op').textContent = op() || '?';
+
+  // chip stato (contano con gli altri filtri applicati)
+  const base = righe.filter(r => passaFiltri(r, true));
+  $('#chips').innerHTML = CHIPS.map(c => `<button class="chip ${F.stato===c[0]?'on':''}" data-st="${esc(c[0])}">${c[1]}<b>${base.filter(c[2]).length}</b></button>`).join('');
+  const n = nFiltri(); $('#nfiltri').textContent = n; $('#nfiltri').classList.toggle('hidden', !n);
+
+  // elenco
+  const vis = righe.filter(r => passaFiltri(r)).sort(ordina);
+  if (!vis.length) { $('#lista').innerHTML = `<div class="vuoto">Nessuna consegna con questi filtri.</div>`; aggiornaSync(); return; }
+  let html = '', gPrec = null;
+  const conteggi = {};
+  vis.forEach(r => { const g = chiaveGruppo(r); conteggi[g] = (conteggi[g]||0) + 1; });
+  vis.forEach(r => {
+    const g = chiaveGruppo(r);
+    if (g && g !== gPrec) { html += `<div class="gruppo"><span>${esc(g)}</span><span>${conteggi[g]}</span></div>`; gPrec = g; }
+    html += cardHtml(r);
+  });
+  $('#lista').innerHTML = html;
+  aggiornaSync();
+}
+
+function cardHtml(r){
+  const fatto = chiuso(r);
+  const tappa = r.Tappa !== '' && r.Tappa != null
+    ? `<div class="tappa">${esc(r.Tappa)}<small>${esc(String(r.Giro||'').charAt(0))}</small></div>`
+    : `<div class="tappa vuota">–</div>`;
+  const ind = r.Indirizzo
+    ? `<div class="ind">📍 ${esc(r.Indirizzo)}${r.Localita ? ', ' + esc(r.Localita) : ''}</div>`
+    : `<div class="ind manca">📍 Indirizzo mancante${r.Localita ? ' · ' + esc(r.Localita) : ''}</div>`;
+  const tel = linkTel(r), wa = linkWa(r), nav = linkNaviga(r);
+  return `<div class="card ${fatto?'fatto':''}" data-id="${esc(r.ID)}">
+    <div class="cbody" data-open>
+      ${tappa}
+      <div class="cinfo">
+        <div class="az">${esc(r.Azienda)}</div>
+        <div class="ref">${esc(r.Referente || '—')}${r.Categoria ? ' · ' + esc(r.Categoria) : ''}</div>
+        ${ind}
+        <div class="badges">
+          <span class="b ${classeStato(r.Stato)}">${esc(r.Stato || '—')}</span>
+          ${r.Cadeau ? `<span class="b cad">${esc(r.Cadeau)}</span>` : ''}
+          ${r.Incaricato ? `<span class="b">👤 ${esc(r.Incaricato)}</span>` : ''}
+          ${haVerifica(r) ? `<span class="b warn">⚠ da verificare</span>` : ''}
+          ${inCoda(r.ID) ? `<span class="b pend">in invio</span>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="azioni">
+      <button class="check ${fatto?'on':''}" data-check>${fatto ? '✓ ' + esc(r.Stato) : (r.Modalita === 'Spedizione' ? '☐ Spedito' : '☐ Consegnato')}</button>
+      <a href="${linkMaps(r)}" target="_blank" rel="noopener">🗺️ Maps</a>
+      <a href="${nav || '#'}" target="_blank" rel="noopener" class="${nav?'':'dis'}">🧭 Vai</a>
+      <a href="${tel || '#'}" class="${tel?'':'dis'}">📞</a>
+      <a href="${wa || '#'}" target="_blank" rel="noopener" class="${wa?'':'dis'}">💬</a>
+    </div>
+  </div>`;
+}
+
+function aggiornaSync(offline){
+  const el = $('#sync');
+  if (offline || !navigator.onLine) { el.className = 'pill sync-off'; el.textContent = coda.length ? `Offline · ${coda.length}` : 'Offline'; }
+  else if (coda.length) { el.className = 'pill sync-q'; el.textContent = `${coda.length} in invio`; }
+  else { el.className = 'pill sync-ok'; el.textContent = 'Salvato'; }
+}
+
+/* =================================================================
+   DETTAGLIO
+   ================================================================= */
+const CAMPI_FORM = ['Azienda','Referente','Telefono','Indirizzo','Localita','CAP','Prov','Stato','Incaricato','Modalita','Cadeau','Categoria','Zona','Sottozona','Giro','Tappa','Note','Verifica'];
+
+function opzioni(lista, valore){
+  const v = valore == null ? '' : String(valore);
+  const l = (lista || []).slice();
+  if (v && !l.includes(v)) l.unshift(v);
+  return `<option value=""></option>` + l.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+}
+function campo(nome, label, r, tipo){
+  const v = r[nome] == null ? '' : r[nome];
+  if (tipo === 'sel') return `<div><label class="f">${label}</label><select class="inp" data-f="${nome}">${opzioni(liste[nome], v)}</select></div>`;
+  if (tipo === 'area') return `<div><label class="f">${label}</label><textarea class="inp" data-f="${nome}">${esc(v)}</textarea></div>`;
+  const extra = tipo === 'tel' ? 'type="tel" inputmode="tel"' : tipo === 'num' ? 'inputmode="numeric"' : '';
+  return `<div><label class="f">${label}</label><input class="inp" data-f="${nome}" value="${esc(v)}" ${extra}></div>`;
+}
+
+function apriDettaglio(id){
+  const r = righe.find(x => String(x.ID) === String(id));
+  if (!r) return;
+  aperto = id;
+  const fatto = chiuso(r);
+  const tel = linkTel(r), wa = linkWa(r), nav = linkNaviga(r);
+  const verif = haVerifica(r) ? `<div class="verif"><b>⚠ Da verificare</b><ul>${String(r.Verifica).split('|').map(s => `<li>${esc(s.trim())}</li>`).join('')}</ul>
+      <button id="btn-risolto">Segna come risolto</button></div>` : '';
+  $('#d-tit').textContent = (r.Giro ? `${r.Giro} · tappa ${r.Tappa}` : 'Consegna') + ` · ID ${r.ID}`;
+  $('#d-body').innerHTML = `
+    <div class="dett-az">${esc(r.Azienda)}</div>
+    <div class="ref">${esc(r.Referente || '—')}${r.Telefono ? ' · ' + esc(r.Telefono) : ''}</div>
+    <div class="ind ${r.Indirizzo?'':'manca'}">📍 ${r.Indirizzo ? esc(indirizzoCompleto(r).replace(/, Italia$/,'')) : 'Indirizzo mancante'}</div>
+    <div class="dett-act">
+      <a href="${linkMaps(r)}" target="_blank" rel="noopener"><span class="ico">🗺️</span>${r.Indirizzo ? 'Maps' : 'Cerca nome'}</a>
+      <a href="${nav||'#'}" target="_blank" rel="noopener" class="${nav?'':'dis'}"><span class="ico">🧭</span>Naviga</a>
+      <a href="${tel||'#'}" class="${tel?'':'dis'}"><span class="ico">📞</span>Chiama</a>
+      <a href="${wa||'#'}" target="_blank" rel="noopener" class="${wa?'':'dis'}"><span class="ico">💬</span>WhatsApp</a>
+    </div>
+    <button class="bigcheck ${fatto?'on':''}" id="btn-big">${fatto ? '✓ ' + esc(r.Stato) + ' — tocca per annullare' : (r.Modalita === 'Spedizione' ? 'Segna come SPEDITO' : 'Segna come CONSEGNATO')}</button>
+    ${r.Consegnato_il ? `<div class="info">✓ ${esc(r.Stato)} il ${esc(r.Consegnato_il)}${r.Consegnato_da ? ' da ' + esc(r.Consegnato_da) : ''}</div>` : ''}
+    ${verif}
+    ${campo('Note','Note consegna', r, 'area')}
+    <div class="grid2">${campo('Stato','Stato', r, 'sel')}${campo('Incaricato','Incaricato', r, 'sel')}</div>
+    ${campo('Referente','Referente', r)}
+    ${campo('Telefono','Telefono', r, 'tel')}
+    ${campo('Indirizzo','Indirizzo (via e civico)', r)}
+    <div class="grid3">${campo('Localita','Località', r)}${campo('CAP','CAP', r, 'num')}${campo('Prov','Prov.', r)}</div>
+    <div class="grid2">${campo('Cadeau','Cadeau', r, 'sel')}${campo('Modalita','Modalità', r, 'sel')}</div>
+    <div class="grid2">${campo('Giro','Giro', r)}${campo('Tappa','Tappa', r, 'num')}</div>
+    <div class="grid2">${campo('Zona','Zona', r)}${campo('Categoria','Categoria', r, 'sel')}</div>
+    ${campo('Azienda','Azienda', r)}
+    ${campo('Verifica','Verifica (problemi aperti)', r, 'area')}
+    <div class="info">Ultima modifica: ${esc(r.Aggiornato_il || '—')}${inCoda(r.ID) ? ' · <b>in attesa di invio</b>' : ''}</div>`;
+  $('#btn-big').onclick = () => spunta(r.ID);
+  const br = $('#btn-risolto');
+  if (br) br.onclick = () => { modifica(r.ID, { Verifica: '' }); apriDettaglio(r.ID); toast('Segnalazione risolta'); };
+  apriFoglio('#sh-dett');
+}
+
+function salvaDettaglio(){
+  const r = righe.find(x => String(x.ID) === String(aperto));
+  if (!r) return;
+  const fields = {};
+  document.querySelectorAll('#d-body [data-f]').forEach(el => {
+    let v = el.value.trim();
+    const k = el.dataset.f;
+    if (k === 'Prov') v = v.toUpperCase();
+    if (k === 'Tappa' && v !== '' && !isNaN(v)) v = Number(v);
+    if (String(r[k] == null ? '' : r[k]) !== String(v)) fields[k] = v;
+  });
+  if (!Object.keys(fields).length) { chiudiFogli(); return; }
+  if ('Azienda' in fields && !fields.Azienda) { toast('Il nome azienda non può essere vuoto'); return; }
+  modifica(r.ID, fields);
+  chiudiFogli();
+  toast('Modifiche salvate');
+}
+
+/* =================================================================
+   FOGLI E LOGIN
+   ================================================================= */
+function apriFoglio(sel){
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
+  $(sel).classList.add('on'); $('#ov').classList.add('on');
+  $(sel).querySelector('.sh-b').scrollTop = 0;
+}
+function chiudiFogli(){
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
+  $('#ov').classList.remove('on'); aperto = null;
+}
+
+function mostraLogin(err){
+  $('#login').classList.remove('hidden');
+  $('#login-err').textContent = err || '';
+  $('#url').value = url();
+  const cur = op();
+  $('#sigle').innerHTML = SIGLE.map(s => `<button class="${s===cur?'on':''}" data-s="${s}">${s}</button>`).join('');
+  $('#sigla-altro').value = cur && !SIGLE.includes(cur) ? cur : '';
+}
+async function entra(){
+  const scelta = ($('#sigla-altro').value.trim() || ($('#sigle .on') || {}).dataset?.s || '').toUpperCase();
+  const p = $('#pin').value.trim();
+  if (!scelta) { $('#login-err').textContent = 'Scegli la tua sigla'; return; }
+  if (!p) { $('#login-err').textContent = 'Inserisci il PIN'; return; }
+  const u = $('#url').value.trim() || URL_DEFAULT;
+  localStorage.setItem(K.url, u); localStorage.setItem(K.op, scelta); localStorage.setItem(K.pin, p);
+  $('#login-err').textContent = 'Verifico…';
+  try{
+    const j = await api({ action:'list', token: p });
+    if (!j.ok) { $('#login-err').textContent = j.errore || 'Errore'; return; }
+    $('#login').classList.add('hidden'); $('#pin').value = '';
+    righe = j.righe; liste = j.liste || {}; magazzino = j.magazzino || [];
+    coda.forEach(o => applicaLocale(o.id, o.fields, o.operatore, true));
+    scrivi(K.cache, { righe: j.righe, liste, magazzino, quando: j.aggiornato });
+    render(); invia();
+    toast('Ciao ' + scelta + '! ' + righe.length + ' consegne caricate');
+  }catch(e){
+    $('#login-err').textContent = 'Backend non raggiungibile. Controlla la connessione o l\'URL.';
+  }
+}
+
+/* =================================================================
+   EVENTI
+   ================================================================= */
+function salvaFiltri(){ const c = Object.assign({}, F); delete c.q; scrivi(K.filtri, c); }
+
+$('#lista').addEventListener('click', e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.closest('[data-check]')) { spunta(id); return; }
+  if (e.target.closest('[data-open]')) apriDettaglio(id);
+});
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-st]'); if (!b) return;
+  F.stato = b.dataset.st; salvaFiltri(); render(); window.scrollTo({ top: 0 });
+});
+let tq; $('#q').addEventListener('input', e => { clearTimeout(tq); tq = setTimeout(() => { F.q = e.target.value; render(); }, 120); });
+
+const SEL = [['#f-zona','zona','Zona','Tutte le zone'],['#f-giro','giro','Giro','Tutti i giri'],['#f-inc','inc','Incaricato','Tutti'],
+             ['#f-cad','cad','Cadeau','Tutti i cadeaux'],['#f-cat','cat','Categoria','Tutte'],['#f-mod','mod','Modalita','Tutte']];
+$('#btn-filtri').onclick = () => {
+  SEL.forEach(([s,k,c,l]) => { const el = $(s); el.dataset.k = k; riempiSelect(el, c, l); });
+  $('#f-ord').value = F.ord;
+  ['mie','ver','noind','notel'].forEach(k => $('#f-' + k).checked = !!F[k]);
+  apriFoglio('#sh-filtri');
+};
+SEL.forEach(([s,k]) => $(s).addEventListener('change', e => { F[k] = e.target.value; salvaFiltri(); render(); }));
+$('#f-ord').addEventListener('change', e => { F.ord = e.target.value; salvaFiltri(); render(); });
+['mie','ver','noind','notel'].forEach(k => $('#f-' + k).addEventListener('change', e => { F[k] = e.target.checked; salvaFiltri(); render(); }));
+$('#btn-reset').onclick = () => {
+  Object.assign(F, { zona:'', giro:'', inc:'', cad:'', cat:'', mod:'', mie:false, ver:false, noind:false, notel:false, ord:'giro' });
+  salvaFiltri(); render(); $('#btn-filtri').onclick();
+};
+
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = chiudiFogli);
+$('#ov').onclick = chiudiFogli;
+$('#btn-salva').onclick = salvaDettaglio;
+$('#btn-reload').onclick = async () => { await invia(); carica(); };
+$('#btn-op').onclick = () => mostraLogin('');
+$('#sigle').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  document.querySelectorAll('#sigle button').forEach(x => x.classList.toggle('on', x === b));
+  $('#sigla-altro').value = '';
+});
+$('#btn-entra').onclick = entra;
+$('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') entra(); });
+
+window.addEventListener('online', () => { aggiornaSync(); invia(); });
+window.addEventListener('offline', () => aggiornaSync(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { invia(); carica(true); } });
+setInterval(() => { if (coda.length) invia(); }, 30000);
+
+// altezza header per lo sticky della barra strumenti
+function misura(){ document.documentElement.style.setProperty('--hh', $('#hdr').offsetHeight + 'px'); }
+window.addEventListener('resize', misura);
+
+/* =================================================================
+   AVVIO
+   ================================================================= */
+(function avvio(){
+  misura();
+  const c = leggi(K.cache, null);
+  if (c && c.righe) {
+    righe = c.righe; liste = c.liste || {}; magazzino = c.magazzino || [];
+    coda.forEach(o => applicaLocale(o.id, o.fields, o.operatore, true));
+    render();
+  }
+  if (!pin() || !op()) { mostraLogin(''); return; }
+  carica(true).then(() => invia());
+})();
+</script>
+</body>
+</html>
