@@ -13,9 +13,15 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 00.01
+  VERSIONE: 01.01
 
   CHANGELOG
+  01.01 — Vista TABELLA stile Excel (predefinita su schermi larghi): colonne
+          ordinabili e con filtro per colonna, modifica diretta nelle celle
+          (Invio = cella sotto, Tab = cella a destra, Esc = annulla), righe colorate
+          per stato, selezione multipla con modifica in blocco (incaricato, giro,
+          stato, zona…), scelta colonne visibili, esportazione CSV della vista,
+          barra totali in basso. Le schede restano per il telefono (tasto Tabella/Schede).
   00.01 — Prima versione: accesso con PIN e sigla operatore, elenco consegne
           con ricerca e filtri (stato, zona, giro, incaricato, cadeau, categoria,
           "le mie", "da verificare"), ordinamento per giro/zona/azienda/località,
@@ -162,6 +168,58 @@ textarea.inp{min-height:70px;resize:vertical}
   pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:none;border:0;color:var(--oro);font-weight:700;margin-left:10px}
+
+/* ---------- vista tabella (01.01) ---------- */
+.tbtn{border:1px solid var(--linea);background:#fff;border-radius:12px;padding:0 12px;font-weight:600;white-space:nowrap}
+.tbtn.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+.solo-tab{display:none}
+body.tab .solo-tab{display:inline-flex;align-items:center}
+body.tab .solo-schede{display:none!important}
+body.tab main#lista{display:none}
+#tabwrap{display:none}
+body.tab #tabwrap{display:block;padding:8px 12px 0}
+.xlbox{overflow:auto;background:#fff;border:1px solid var(--linea);border-radius:10px;height:calc(100dvh - var(--top,200px) - 52px)}
+table.xl{border-collapse:separate;border-spacing:0;font-size:13px;table-layout:fixed}
+.xl th,.xl td{border-right:1px solid #ece7db;border-bottom:1px solid #ece7db;padding:0 8px;height:32px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;text-align:left}
+.xl thead th{position:sticky;top:0;z-index:4;background:#f3efe4;font-weight:700;font-size:12px;color:#4a463e;user-select:none;cursor:pointer}
+.xl thead tr.flt th{top:32px;background:#faf8f2;cursor:default;padding:3px 4px}
+.xl thead th .ord{color:var(--verde2);margin-left:3px}
+.xl .flt input,.xl .flt select{width:100%;border:1px solid #e2dccd;border-radius:6px;padding:3px 5px;font-size:12px;background:#fff;height:24px}
+.xl .flt .attivo{border-color:var(--oro);background:#fff8e3}
+.xl .s0{position:sticky;left:0;z-index:2;text-align:center;padding:0}
+.xl .s1{position:sticky;left:34px;z-index:2;text-align:center;padding:0}
+.xl .s2{position:sticky;left:78px;z-index:2;box-shadow:2px 0 0 #e2dccd;font-weight:600}
+.xl thead .s0,.xl thead .s1,.xl thead .s2{z-index:5}
+.xl input[type=checkbox]{width:17px;height:17px;accent-color:var(--verde);margin:0;vertical-align:middle}
+.xl .ck{border:0;background:none;font-size:17px;line-height:1;padding:4px;color:#b7b1a3}
+.xl .ck.on{color:var(--ok)}
+.xl td.ed{cursor:cell}
+.xl td.ed:hover{box-shadow:inset 0 0 0 1px #9fb7ab}
+.xl td.editing{padding:0;box-shadow:inset 0 0 0 2px var(--verde2);overflow:visible}
+.xl td.editing input,.xl td.editing select{width:100%;height:31px;border:0;outline:none;padding:0 7px;font-size:13px;background:#fffdf5}
+.xl tr.st-ok td{background:#eef6ee}
+.xl tr.st-ev td{background:#f6f1fb}
+.xl tr.st-ds td{background:#eef3fb}
+.xl tr.st-an td{background:#f1f1f1;color:#999}
+.xl tr.sel td{background:#fff3c4!important}
+.xl tr.pend td.s2::after{content:" ⟳";color:var(--oro)}
+.xl td.az{text-overflow:clip}
+.xl td.az a{text-decoration:none;font-size:15px;margin-right:5px}
+.xl td.az a.dis{opacity:.2;pointer-events:none}
+.xl td.warn{color:var(--rosso)}
+.xl .bst{font-size:11.5px;border-radius:5px;padding:2px 6px;font-weight:600}
+.xl td.vuoto-cella{color:#c9c2b2}
+.statusbar{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 4px 10px}
+.statusbar b{color:var(--testo)}
+.bulk{display:none;margin-top:8px;background:#fff3c4;border:1px solid #ecd58a;border-radius:12px;padding:8px;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.bulk.on{display:flex}
+.bulk select,.bulk input{border:1px solid #e2cf8e;border-radius:8px;padding:6px 8px;background:#fff;font-size:13px}
+.bulk button{border:0;border-radius:8px;padding:7px 11px;font-weight:700;background:var(--verde);color:#fff;font-size:13px}
+.bulk button.sec{background:#fff;color:var(--testo);border:1px solid #e2cf8e}
+.search{min-width:0}
+@media (max-width:600px){ .tbtn .t{display:none} .tbtn{padding:0 10px} .btn-f{padding:0 10px} }
+.colgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 </style>
 </head>
 <body>
@@ -188,7 +246,7 @@ textarea.inp{min-height:70px;resize:vertical}
 <!-- ============ APP ============ -->
 <header id="hdr">
   <div class="hrow">
-    <div class="titolo">🎁 Cadeaux 2026<small>v00.01</small></div>
+    <div class="titolo">🎁 Cadeaux 2026<small>v01.01</small></div>
     <span class="pill sync-ok" id="sync" title="Stato sincronizzazione">…</span>
     <button class="pill" id="btn-op" title="Cambia operatore">MB</button>
     <button class="iconbtn" id="btn-reload" title="Aggiorna">⟳</button>
@@ -201,11 +259,31 @@ textarea.inp{min-height:70px;resize:vertical}
   <div class="searchrow">
     <input class="search" id="q" type="search" placeholder="Cerca azienda, referente, località…" autocomplete="off">
     <button class="btn-f" id="btn-filtri">Filtri<span class="n hidden" id="nfiltri">0</span></button>
+    <button class="tbtn" id="btn-vista" title="Cambia vista">▦<span class="t"> Tabella</span></button>
+    <button class="tbtn solo-tab" id="btn-col" title="Colonne visibili">⚙<span class="t"> Colonne</span></button>
+    <button class="tbtn solo-tab" id="btn-csv" title="Esporta la vista in CSV">⬇<span class="t"> CSV</span></button>
+  </div>
+  <div class="bulk" id="bulk">
+    <b id="bulk-n">0 selezionate</b>
+    <select id="bulk-campo">
+      <option value="Incaricato">Incaricato</option><option value="Giro">Giro</option><option value="Stato">Stato</option>
+      <option value="Zona">Zona</option><option value="Modalita">Modalità</option><option value="Cadeau">Cadeau</option>
+      <option value="Categoria">Categoria</option><option value="Note">Note</option>
+    </select>
+    <span id="bulk-val-box"></span>
+    <button id="bulk-ok">Applica</button>
+    <button id="bulk-fatti">✓ Segna fatte</button>
+    <button class="sec" id="bulk-annulla">Deseleziona</button>
   </div>
   <div class="chips" id="chips"></div>
 </div>
 
 <main id="lista"></main>
+<div id="tabwrap">
+  <div class="xlbox" id="xlbox"><table class="xl" id="xl"></table></div>
+  <div class="statusbar" id="statusbar"></div>
+</div>
+<datalist id="dl-Zona"></datalist><datalist id="dl-Giro"></datalist><datalist id="dl-Sottozona"></datalist><datalist id="dl-Localita"></datalist>
 
 <!-- ============ FOGLIO FILTRI ============ -->
 <div class="overlay" id="ov"></div>
@@ -244,6 +322,13 @@ textarea.inp{min-height:70px;resize:vertical}
   <div class="sh-f"><button class="bs" data-close>Chiudi</button><button class="bp" id="btn-salva">Salva modifiche</button></div>
 </div>
 
+<div class="sheet" id="sh-col">
+  <div class="grab"></div>
+  <div class="sh-h"><h3>Colonne visibili</h3><button class="x" data-close>×</button></div>
+  <div class="sh-b"><div class="colgrid" id="col-list"></div></div>
+  <div class="sh-f"><button class="bs" id="col-tutte">Mostra tutte</button><button class="bp" data-close>Fatto</button></div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -251,11 +336,11 @@ textarea.inp{min-height:70px;resize:vertical}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '00.01';
+const VERSIONE = '01.01';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
-const K = { url:'cad26_url', pin:'cad26_pin', op:'cad26_op', cache:'cad26_cache', coda:'cad26_coda', filtri:'cad26_filtri' };
+const K = { url:'cad26_url', pin:'cad26_pin', op:'cad26_op', cache:'cad26_cache', coda:'cad26_coda', filtri:'cad26_filtri', cols:'cad26_cols', vista:'cad26_vista', cf:'cad26_cf', sort:'cad26_sort' };
 
 /* =================================================================
    STATO
@@ -417,6 +502,16 @@ function modifica(id, fields){
   invia();
 }
 
+function modificaMolte(ids, fieldsFn){
+  ids.forEach(id => {
+    const fields = fieldsFn(righe.find(x => String(x.ID) === String(id)));
+    if (!fields || !Object.keys(fields).length) return;
+    const o = { opId: uid(), id, fields, operatore: op(), ts: ora() };
+    coda.push(o); applicaLocale(id, fields, o.operatore);
+  });
+  scrivi(K.coda, coda); salvaCache(); render(); invia();
+}
+
 function spunta(id){
   const r = righe.find(x => String(x.ID) === String(id));
   if (!r) return;
@@ -489,6 +584,7 @@ function chiaveGruppo(r){
 }
 
 function render(){
+  if (editing && vista === 'tabella') { aggiornaSync(); return; }   // non distruggere la cella in modifica
   // statistiche
   const tot = righe.filter(r => r.Stato !== 'Annullato').length;
   const fatti = righe.filter(chiuso).length;
@@ -498,10 +594,12 @@ function render(){
   $('#btn-op').textContent = op() || '?';
 
   // chip stato (contano con gli altri filtri applicati)
-  const base = righe.filter(r => passaFiltri(r, true));
+  const base = righe.filter(r => passaFiltri(r, true) && passaColFiltri(r));
   $('#chips').innerHTML = CHIPS.map(c => `<button class="chip ${F.stato===c[0]?'on':''}" data-st="${esc(c[0])}">${c[1]}<b>${base.filter(c[2]).length}</b></button>`).join('');
   const n = nFiltri(); $('#nfiltri').textContent = n; $('#nfiltri').classList.toggle('hidden', !n);
 
+  $('#btn-vista').innerHTML = vista === 'tabella' ? '☰<span class="t"> Schede</span>' : '▦<span class="t"> Tabella</span>';
+  if (vista === 'tabella') { renderTabella(); aggiornaSync(); return; }
   // elenco
   const vis = righe.filter(r => passaFiltri(r)).sort(ordina);
   if (!vis.length) { $('#lista').innerHTML = `<div class="vuoto">Nessuna consegna con questi filtri.</div>`; aggiornaSync(); return; }
@@ -637,6 +735,206 @@ function salvaDettaglio(){
 }
 
 /* =================================================================
+   VISTA TABELLA (01.01)
+   ================================================================= */
+const COLONNE = [
+  { k:'ID',            l:'ID',          w:52 },
+  { k:'Azioni',        l:'Vai',         w:156, fisso:true },
+  { k:'Referente',     l:'Referente',   w:160, ed:'txt' },
+  { k:'Cadeau',        l:'Cadeau',      w:122, ed:'sel', fl:'sel' },
+  { k:'Categoria',     l:'Cat.',        w:70,  ed:'sel', fl:'sel' },
+  { k:'Zona',          l:'Zona',        w:155, ed:'dl',  fl:'sel' },
+  { k:'Sottozona',     l:'Sottozona',   w:120, ed:'dl',  fl:'sel', nascosta:true },
+  { k:'Giro',          l:'Giro',        w:110, ed:'dl',  fl:'sel' },
+  { k:'Tappa',         l:'Tappa',       w:58,  ed:'num' },
+  { k:'Incaricato',    l:'Inc.',        w:66,  ed:'sel', fl:'sel' },
+  { k:'Modalita',      l:'Modalità',    w:100, ed:'sel', fl:'sel' },
+  { k:'Stato',         l:'Stato',       w:136, ed:'sel', fl:'sel' },
+  { k:'Indirizzo',     l:'Indirizzo',   w:230, ed:'txt' },
+  { k:'Localita',      l:'Località',    w:150, ed:'dl',  fl:'sel' },
+  { k:'CAP',           l:'CAP',         w:66,  ed:'txt' },
+  { k:'Prov',          l:'Pr.',         w:48,  ed:'txt', fl:'sel' },
+  { k:'Telefono',      l:'Telefono',    w:140, ed:'txt' },
+  { k:'Note',          l:'Note',        w:230, ed:'txt' },
+  { k:'Verifica',      l:'⚠ Verifica',  w:240, ed:'txt' },
+  { k:'Consegnato_il', l:'Fatto il',    w:122 },
+  { k:'Consegnato_da', l:'Da',          w:50,  fl:'sel' },
+  { k:'Aggiornato_il', l:'Modificato',  w:122, nascosta:true },
+];
+let vista = localStorage.getItem(K.vista) || (window.innerWidth >= 900 ? 'tabella' : 'schede');
+let nascoste = leggi(K.cols, COLONNE.filter(c => c.nascosta).map(c => c.k));
+let CF = leggi(K.cf, {});           // filtri per colonna { campo: valore }
+let SORT = leggi(K.sort, null);     // { k, dir: 1|-1 }
+const selezionate = new Set();
+let editing = null;                 // { id, k }
+
+const colVisibili = () => COLONNE.filter(c => !nascoste.includes(c.k));
+
+function passaColFiltri(r){
+  for (const k in CF) {
+    const v = CF[k]; if (v === '' || v == null) continue;
+    const col = COLONNE.find(c => c.k === k) || { k };
+    const cell = r[k] == null ? '' : String(r[k]);
+    if (col.fl === 'sel') { if ((cell || '—') !== v) return false; }
+    else if (!norm(cell).includes(norm(v))) return false;
+  }
+  return true;
+}
+
+function ordinaTab(a, b){
+  if (!SORT || !SORT.k) return ordina(a, b);
+  const x = a[SORT.k], y = b[SORT.k];
+  const vx = x === '' || x == null, vy = y === '' || y == null;
+  if (vx !== vy) return vx ? 1 : -1;                 // vuoti sempre in fondo
+  return SORT.dir * String(x).localeCompare(String(y), 'it', { numeric:true }) || ordina(a, b);
+}
+
+function righeVisibiliTab(){ return righe.filter(r => passaFiltri(r) && passaColFiltri(r)).sort(ordinaTab); }
+
+function cellaHtml(r, c){
+  const v = r[c.k] == null ? '' : r[c.k];
+  if (c.k === 'Azioni') {
+    const tel = linkTel(r), wa = linkWa(r), nav = linkNaviga(r);
+    return `<td class="az"><a href="#" data-dett title="Apri scheda">📋</a><a href="${linkMaps(r)}" target="_blank" rel="noopener" title="Apri in Maps">🗺️</a><a href="${nav||'#'}" target="_blank" rel="noopener" class="${nav?'':'dis'}" title="Naviga">🧭</a><a href="${tel||'#'}" class="${tel?'':'dis'}" title="Chiama">📞</a><a href="${wa||'#'}" target="_blank" rel="noopener" class="${wa?'':'dis'}" title="WhatsApp">💬</a></td>`;
+  }
+  const ed = c.ed ? ' ed' : '';
+  if (c.k === 'Stato') return `<td class="${ed}" data-f="Stato"><span class="bst b ${classeStato(v)}">${esc(v || '—')}</span></td>`;
+  if (c.k === 'Verifica') return `<td class="${ed} ${v ? 'warn' : ''}" data-f="Verifica" title="${esc(v)}">${v ? '⚠ ' + esc(v) : ''}</td>`;
+  const manca = (c.k === 'Indirizzo' || c.k === 'Telefono') && !v;
+  return `<td class="${ed}${manca ? ' vuoto-cella' : ''}" data-f="${c.k}" title="${esc(v)}">${manca ? 'manca' : esc(v)}</td>`;
+}
+
+function renderTabella(){
+  const cols = colVisibili();
+  const vis = righeVisibiliTab();
+  // datalist per i campi a testo libero con suggerimenti
+  ['Zona','Giro','Sottozona','Localita'].forEach(k => { const dl = $('#dl-' + k); if (dl) dl.innerHTML = valoriUnici(k).filter(x => x !== '—').map(x => `<option value="${esc(x)}">`).join(''); });
+
+  const tutteSel = vis.length && vis.every(r => selezionate.has(String(r.ID)));
+  const freccia = k => SORT && SORT.k === k ? `<span class="ord">${SORT.dir > 0 ? '▲' : '▼'}</span>` : '';
+  let h = `<colgroup><col style="width:34px"><col style="width:44px"><col style="width:240px">${cols.map(c => `<col style="width:${c.w}px">`).join('')}</colgroup>`;
+  h += `<thead><tr>
+      <th class="s0"><input type="checkbox" id="sel-tutte" ${tutteSel ? 'checked' : ''} title="Seleziona tutte le righe visibili"></th>
+      <th class="s1" title="Fatto">✓</th>
+      <th class="s2" data-sort="Azienda">Azienda${freccia('Azienda')}</th>
+      ${cols.map(c => `<th ${c.fisso ? '' : `data-sort="${c.k}"`}>${esc(c.l)}${freccia(c.k)}</th>`).join('')}
+    </tr><tr class="flt">
+      <th class="s0"></th><th class="s1"></th>
+      <th class="s2">${filtroHtml({ k:'Azienda' })}</th>
+      ${cols.map(c => `<th>${c.fisso ? '' : filtroHtml(c)}</th>`).join('')}
+    </tr></thead><tbody>`;
+  vis.forEach(r => {
+    const id = String(r.ID), fatto = chiuso(r);
+    h += `<tr data-id="${esc(id)}" class="${classeStato(r.Stato)}${selezionate.has(id) ? ' sel' : ''}${inCoda(r.ID) ? ' pend' : ''}">
+      <td class="s0"><input type="checkbox" data-sel ${selezionate.has(id) ? 'checked' : ''}></td>
+      <td class="s1"><button class="ck ${fatto ? 'on' : ''}" data-check title="${fatto ? 'Annulla' : 'Segna fatto'}">${fatto ? '✔' : '○'}</button></td>
+      <td class="s2 ed" data-f="Azienda" title="${esc(r.Azienda)}">${esc(r.Azienda)}</td>
+      ${cols.map(c => cellaHtml(r, c)).join('')}
+    </tr>`;
+  });
+  h += `</tbody>`;
+  const box = $('#xlbox'), sx = box.scrollLeft, sy = box.scrollTop;
+  $('#xl').innerHTML = h;
+  $('#xl').style.width = (34 + 44 + 240 + cols.reduce((t, c) => t + c.w, 0)) + 'px';   // serve a table-layout:fixed
+  box.scrollLeft = sx; box.scrollTop = sy;
+
+  // barra totali
+  const perCad = {};
+  vis.forEach(r => { const k = r.Cadeau || '—'; perCad[k] = (perCad[k] || 0) + 1; });
+  const nFatti = vis.filter(chiuso).length;
+  const nCF = Object.values(CF).filter(v => v !== '' && v != null).length;
+  $('#statusbar').innerHTML = `<span>Righe: <b>${vis.length}</b> di ${righe.length}</span><span>Fatte: <b>${nFatti}</b></span>` +
+    Object.keys(perCad).sort().map(k => `<span>${esc(k)}: <b>${perCad[k]}</b></span>`).join('') +
+    (nCF ? `<span><a href="#" id="cf-reset">✕ Togli filtri colonna (${nCF})</a></span>` : '') +
+    (SORT ? `<span><a href="#" id="sort-reset">✕ Ordine predefinito</a></span>` : '');
+  aggiornaBulk();
+}
+
+function filtroHtml(c){
+  const v = CF[c.k] || '';
+  if (c.fl === 'sel') {
+    return `<select data-cf="${c.k}" class="${v ? 'attivo' : ''}"><option value="">(tutti)</option>${valoriUnici(c.k).map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  }
+  return `<input data-cf="${c.k}" value="${esc(v)}" placeholder="filtra…" class="${v ? 'attivo' : ''}">`;
+}
+
+/* ---- modifica nella cella ---- */
+function iniziaModifica(td){
+  const tr = td.closest('tr'); if (!tr) return;
+  const id = tr.dataset.id, k = td.dataset.f;
+  const col = k === 'Azienda' ? { k, ed:'txt' } : COLONNE.find(c => c.k === k);
+  if (!col || !col.ed) return;
+  const r = righe.find(x => String(x.ID) === id); if (!r) return;
+  const v = r[k] == null ? '' : String(r[k]);
+  editing = { id, k };
+  td.classList.add('editing');
+  if (col.ed === 'sel') td.innerHTML = `<select>${opzioni(liste[k], v)}</select>`;
+  else td.innerHTML = `<input value="${esc(v)}" ${col.ed === 'dl' ? `list="dl-${k}"` : ''} ${col.ed === 'num' ? 'inputmode="numeric"' : ''}>`;
+  const el = td.firstElementChild;
+  el.focus(); if (el.select) el.select();
+  let finito = false;
+  const fine = (salva, muovi) => {
+    if (finito) return; finito = true; editing = null;
+    let nv = el.value.trim();
+    if (k === 'Prov') nv = nv.toUpperCase();
+    if (k === 'Tappa' && nv !== '' && !isNaN(nv)) nv = Number(nv);
+    if (salva && String(nv) !== v) {
+      if (k === 'Azienda' && !nv) { toast('Il nome azienda non può essere vuoto'); render(); return; }
+      modifica(id, { [k]: nv });
+    } else render();
+    if (muovi) setTimeout(() => muoviA(id, k, muovi), 0);
+  };
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); fine(true, e.shiftKey ? 'su' : 'giu'); }
+    else if (e.key === 'Tab') { e.preventDefault(); fine(true, e.shiftKey ? 'sx' : 'dx'); }
+    else if (e.key === 'Escape') { e.preventDefault(); fine(false); }
+  });
+  el.addEventListener('blur', () => fine(true));
+  if (col.ed === 'sel') el.addEventListener('change', () => fine(true));
+}
+
+function muoviA(id, k, dir){
+  const tr = document.querySelector(`#xl tr[data-id="${CSS.escape(id)}"]`); if (!tr) return;
+  let td = tr.querySelector(`td[data-f="${CSS.escape(k)}"]`); if (!td) return;
+  if (dir === 'giu' || dir === 'su') {
+    const altra = dir === 'giu' ? tr.nextElementSibling : tr.previousElementSibling;
+    td = altra && altra.querySelector(`td[data-f="${CSS.escape(k)}"]`);
+  } else {
+    let x = td;
+    do { x = dir === 'dx' ? x.nextElementSibling : x.previousElementSibling; } while (x && !x.classList.contains('ed'));
+    td = x;
+  }
+  if (td && td.classList.contains('ed')) { td.scrollIntoView({ block:'nearest', inline:'nearest' }); iniziaModifica(td); }
+}
+
+/* ---- selezione multipla ---- */
+function aggiornaBulk(){
+  const n = selezionate.size;
+  $('#bulk').classList.toggle('on', n > 0 && vista === 'tabella');
+  $('#bulk-n').textContent = n === 1 ? '1 selezionata' : n + ' selezionate';
+  misura();
+}
+function campoBulk(){
+  const k = $('#bulk-campo').value;
+  const box = $('#bulk-val-box');
+  if (liste[k] && liste[k].length) box.innerHTML = `<select id="bulk-val">${opzioni(liste[k], '')}</select>`;
+  else box.innerHTML = `<input id="bulk-val" placeholder="nuovo valore" ${['Zona','Giro','Sottozona'].includes(k) ? `list="dl-${k}"` : ''}>`;
+}
+
+/* ---- esporta CSV ---- */
+function esportaCsv(){
+  const cols = [{ k:'Azienda', l:'Azienda' }].concat(colVisibili().filter(c => !c.fisso));
+  const q = v => { const s = String(v == null ? '' : v); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [cols.map(c => q(c.l))].concat(righeVisibiliTab().map(r => cols.map(c => q(r[c.k]))));
+  const blob = new Blob(['﻿' + rows.map(r => r.join(';')).join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cadeaux-2026_' + ora().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* =================================================================
    FOGLI E LOGIN
    ================================================================= */
 function apriFoglio(sel){
@@ -727,17 +1025,111 @@ $('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') entra(); });
 
 window.addEventListener('online', () => { aggiornaSync(); invia(); });
 window.addEventListener('offline', () => aggiornaSync(true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { invia(); carica(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing) { invia(); carica(true); } });
 setInterval(() => { if (coda.length) invia(); }, 30000);
 
-// altezza header per lo sticky della barra strumenti
-function misura(){ document.documentElement.style.setProperty('--hh', $('#hdr').offsetHeight + 'px'); }
+/* ---- eventi vista tabella ---- */
+function impostaVista(v){
+  vista = v; localStorage.setItem(K.vista, v);
+  document.body.classList.toggle('tab', v === 'tabella');
+  render(); misura();
+}
+$('#btn-vista').onclick = () => impostaVista(vista === 'tabella' ? 'schede' : 'tabella');
+$('#btn-csv').onclick = esportaCsv;
+$('#btn-col').onclick = () => {
+  $('#col-list').innerHTML = COLONNE.map(c => `<div class="tog"><span>${esc(c.l)}</span><input type="checkbox" data-col="${c.k}" ${nascoste.includes(c.k) ? '' : 'checked'}></div>`).join('');
+  apriFoglio('#sh-col');
+};
+$('#col-list').addEventListener('change', e => {
+  const k = e.target.dataset.col; if (!k) return;
+  nascoste = e.target.checked ? nascoste.filter(x => x !== k) : nascoste.concat(k);
+  scrivi(K.cols, nascoste); render();
+});
+$('#col-tutte').onclick = () => { nascoste = []; scrivi(K.cols, nascoste); render(); $('#btn-col').onclick(); };
+
+$('#xl').addEventListener('click', e => {
+  const dett = e.target.closest('[data-dett]');
+  if (dett) { e.preventDefault(); apriDettaglio(dett.closest('tr').dataset.id); return; }
+  if (e.target.closest('a')) return;
+  const th = e.target.closest('thead th[data-sort]');
+  if (th && !e.target.closest('input,select')) {
+    const k = th.dataset.sort;
+    SORT = !SORT || SORT.k !== k ? { k, dir: 1 } : SORT.dir === 1 ? { k, dir: -1 } : null;
+    scrivi(K.sort, SORT); render(); return;
+  }
+  const tr = e.target.closest('tbody tr'); if (!tr) return;
+  if (e.target.closest('[data-check]')) { spunta(tr.dataset.id); return; }
+  if (e.target.closest('[data-sel]')) return;
+  const td = e.target.closest('td.ed');
+  if (td && !td.classList.contains('editing')) iniziaModifica(td);
+});
+$('#xl').addEventListener('change', e => {
+  if (e.target.matches('[data-sel]')) {
+    const id = e.target.closest('tr').dataset.id;
+    e.target.checked ? selezionate.add(id) : selezionate.delete(id);
+    e.target.closest('tr').classList.toggle('sel', e.target.checked);
+    aggiornaBulk(); return;
+  }
+  if (e.target.id === 'sel-tutte') {
+    righeVisibiliTab().forEach(r => e.target.checked ? selezionate.add(String(r.ID)) : selezionate.delete(String(r.ID)));
+    render(); return;
+  }
+  if (e.target.matches('select[data-cf]')) { CF[e.target.dataset.cf] = e.target.value; scrivi(K.cf, CF); render(); }
+});
+let tcf;
+$('#xl').addEventListener('input', e => {
+  if (!e.target.matches('input[data-cf]')) return;
+  const k = e.target.dataset.cf, val = e.target.value, pos = e.target.selectionStart;
+  clearTimeout(tcf);
+  tcf = setTimeout(() => {
+    CF[k] = val; scrivi(K.cf, CF); render();
+    const el = document.querySelector(`#xl input[data-cf="${CSS.escape(k)}"]`);
+    if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch(_){} }
+  }, 250);
+});
+$('#statusbar').addEventListener('click', e => {
+  if (e.target.id === 'cf-reset') { e.preventDefault(); CF = {}; scrivi(K.cf, CF); render(); }
+  if (e.target.id === 'sort-reset') { e.preventDefault(); SORT = null; scrivi(K.sort, SORT); render(); }
+});
+$('#bulk-campo').addEventListener('change', campoBulk);
+$('#bulk-ok').onclick = () => {
+  const k = $('#bulk-campo').value, el = $('#bulk-val');
+  let v = el ? el.value.trim() : '';
+  const ids = [...selezionate];
+  if (!ids.length) return;
+  if (!confirmaBulk(`Impostare ${k} = "${v || '(vuoto)'}" su ${ids.length} righe?`)) return;
+  modificaMolte(ids, r => (r && String(r[k] == null ? '' : r[k]) !== v) ? { [k]: v } : null);
+  toast(`${k} aggiornato su ${ids.length} righe`);
+};
+$('#bulk-fatti').onclick = () => {
+  const ids = [...selezionate];
+  modificaMolte(ids, r => r && !chiuso(r) ? { Stato: r.Modalita === 'Spedizione' ? 'Spedito' : 'Consegnato' } : null);
+  toast(`${ids.length} righe segnate come fatte`);
+};
+$('#bulk-annulla').onclick = () => { selezionate.clear(); render(); };
+// conferma senza finestre di sistema: secondo tocco entro 4 secondi
+let bulkArmato = 0;
+function confirmaBulk(msg){
+  if (Date.now() - bulkArmato < 4000) { bulkArmato = 0; $('#bulk-ok').textContent = 'Applica'; return true; }
+  bulkArmato = Date.now(); $('#bulk-ok').textContent = 'Conferma?'; toast(msg + ' Tocca di nuovo "Conferma?"');
+  setTimeout(() => { if (bulkArmato && Date.now() - bulkArmato >= 4000) { bulkArmato = 0; $('#bulk-ok').textContent = 'Applica'; } }, 4100);
+  return false;
+}
+
+// altezze header e barra strumenti per lo sticky e per l'altezza della tabella
+function misura(){
+  const hh = $('#hdr').offsetHeight;
+  document.documentElement.style.setProperty('--hh', hh + 'px');
+  document.documentElement.style.setProperty('--top', (hh + $('#tools').offsetHeight) + 'px');
+}
 window.addEventListener('resize', misura);
 
 /* =================================================================
    AVVIO
    ================================================================= */
 (function avvio(){
+  document.body.classList.toggle('tab', vista === 'tabella');
+  campoBulk();
   misura();
   const c = leggi(K.cache, null);
   if (c && c.righe) {
