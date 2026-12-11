@@ -16,9 +16,12 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.04
+  VERSIONE: 02.05
 
   CHANGELOG
+  02.05 — Tabella: colonne riordinabili trascinando l'intestazione (linea verde
+          indica dove cade, scorrimento automatico ai bordi); ordine salvato sul
+          dispositivo e usato anche da Esporta; "Ripristina ordine colonne" nel menu Colonne.
   02.04 — Nuovi stati "Pronto da consegnare" e "Pronto da spedire": pulsante pacco
           su ogni riga/scheda e nel dettaglio, azione in blocco "Pronti", riga intera
           evidenziata (giallo = pronto da consegnare, azzurro = pronto da spedire),
@@ -177,6 +180,12 @@ table.g{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:1
 .rz::after{content:"";position:absolute;top:10px;bottom:10px;right:2px;width:2px;border-radius:1px}
 .g th:hover .rz::after,.rz.att::after{background:#cbd5e1}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+.g thead th.mv{cursor:grab;touch-action:none}
+.g thead th.mv .thl{cursor:grab}
+.g thead th.dragging{opacity:.45}
+body.colmove,body.colmove *{cursor:grabbing!important;user-select:none!important}
+.colind{position:fixed;width:3px;background:var(--acc);border-radius:2px;z-index:92;pointer-events:none;box-shadow:0 0 0 3px var(--acc-ring)}
+.colghost{position:fixed;pointer-events:none;z-index:93;background:#fff;border:1.5px solid var(--acc);color:var(--acc);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:var(--sh2);white-space:nowrap}
 .g tr.grp td{background:#f9fafb;height:38px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)}
 .grp-in{position:sticky;left:0;display:inline-flex;align-items:center;gap:10px;padding-left:4px}
 .grp-in button{border:0;background:none;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;padding:0;color:var(--ink2)}
@@ -565,7 +574,7 @@ button.kpi:hover{border-color:#cbd5e1}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.04</div>
+    <div class="ver">v02.05</div>
   </aside>
 
   <div class="main">
@@ -601,7 +610,7 @@ button.kpi:hover{border-color:#cbd5e1}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.04';
+const VERSIONE = '02.05';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1002,7 +1011,12 @@ function chipsFiltri(){
 }
 
 /* ---------- griglia ---------- */
-const colVis = () => COLS.filter(c => c.fix || !UI.nascoste.includes(c.k));
+function colOrdinate(){
+  const ord = UI.ordine || [];
+  const pos = c => { const i = ord.indexOf(c.k); return i < 0 ? 1000 + COLS.indexOf(c) : i; };
+  return COLS.slice().sort((a, b) => (b.fix ? 1 : 0) - (a.fix ? 1 : 0) || pos(a) - pos(b));
+}
+const colVis = () => colOrdinate().filter(c => c.fix || !UI.nascoste.includes(c.k));
 const larg = c => UI.larg[c.k] || c.w;
 
 function renderGriglia(vis){
@@ -1012,7 +1026,7 @@ function renderGriglia(vis){
   let h = `<colgroup><col style="width:${W_SEL}px"><col style="width:${W_DONE}px"><col style="width:${W_PR}px">${cols.map(c => `<col data-k="${c.k}" style="width:${larg(c)}px">`).join('')}<col style="width:${W_ACT}px"></colgroup>`;
   h += `<thead><tr><th class="c-sel"><input type="checkbox" class="cbx" id="sel-all" ${tutteSel ? 'checked' : ''} title="Seleziona tutte"></th><th class="c-done" title="Fatta">${ic('check','s')}</th><th class="c-pr" title="Pronto">${ic('pkg','s')}</th>`;
   cols.forEach(c => {
-    h += `<th class="${c.fix ? 'c-az' : ''}" data-k="${c.k}"><div class="th"><span class="thl" data-sort="${c.k}">${esc(c.l)}${fr(c.k)}</span>
+    h += `<th class="${c.fix ? 'c-az' : 'mv'}" data-k="${c.k}" ${c.fix ? '' : 'title="Clic per ordinare · trascina per spostare la colonna"'}><div class="th"><span class="thl" data-sort="${c.k}">${esc(c.l)}${fr(c.k)}</span>
       <button class="fbtn ${UI.CF[c.k] ? 'on' : ''}" data-filter="${c.k}" title="Filtra">${ic('filter','s')}</button></div><span class="rz" data-rz="${c.k}"></span></th>`;
   });
   h += `<th class="c-act"></th></tr></thead><tbody>`;
@@ -1044,7 +1058,7 @@ function renderGriglia(vis){
   $('#sbar').innerHTML = `<span><b>${vis.length}</b> righe</span><span><b>${vis.filter(chiuso).length}</b> fatte</span>` +
     Object.keys(perCad).sort(cmp).map(k => `<span>${esc(k)} <b>${perCad[k]}</b></span>`).join('') +
     `<span><i class="lg pc"></i>Pronto da consegnare <b>${vis.filter(r => r.Stato === 'Pronto da consegnare').length}</b></span><span><i class="lg ps"></i>Pronto da spedire <b>${vis.filter(r => r.Stato === 'Pronto da spedire').length}</b></span>` +
-    `<span class="hint">Doppio clic o Invio per modificare · frecce per spostarti</span>`;
+    `<span class="hint">Trascina le intestazioni per spostare le colonne · doppio clic o Invio per modificare</span>`;
   if (ac) evidenziaAc();
 }
 
@@ -1234,6 +1248,63 @@ function trascina(e, m){
     if (w !== w0) { UI.larg[k] = w; salvaUI(); trascina.appena = true; setTimeout(() => trascina.appena = false, 60); }
   };
   m.addEventListener('pointermove', muovi); m.addEventListener('pointerup', fine); m.addEventListener('pointercancel', fine);
+}
+
+/* ---------- spostamento colonne ---------- */
+function spostaColonna(e, th){
+  const k = th.dataset.k, x0 = e.clientX, y0 = e.clientY;
+  const gw = $('#gw');
+  let attivo = false, ghost = null, linea = null, dest = null, timer = null, ultimoX = x0;
+  const azDx = () => document.querySelector('#g thead th.c-az').getBoundingClientRect().right;
+  const calcola = x => {
+    const box = gw.getBoundingClientRect(), az = azDx();
+    let prima = null, lx = null;
+    for (const t of document.querySelectorAll('#g thead tr:first-child th.mv')) {
+      const r = t.getBoundingClientRect();
+      if (r.right < az + 4 || r.left > box.right) continue;          // colonne sotto quelle bloccate o fuori vista
+      if (x < r.left + r.width / 2) { prima = t.dataset.k; lx = r.left; break; }
+      lx = r.right;
+    }
+    dest = prima;                                                       // null = in fondo
+    if (lx != null) { linea.style.left = (Math.max(az, Math.min(box.right - 3, lx)) - 1.5) + 'px'; linea.style.top = box.top + 'px'; linea.style.height = box.height + 'px'; }
+  };
+  const scorri = () => {
+    const box = gw.getBoundingClientRect();
+    const v = ultimoX > box.right - 60 ? 14 : ultimoX < azDx() + 50 ? -14 : 0;
+    if (v) { gw.scrollLeft += v; calcola(ultimoX); }
+  };
+  const muovi = ev => {
+    ultimoX = ev.clientX;
+    if (!attivo) {
+      if (Math.abs(ev.clientX - x0) < 6 && Math.abs(ev.clientY - y0) < 6) return;
+      attivo = true;
+      th.classList.add('dragging'); document.body.classList.add('colmove');
+      ghost = document.createElement('div'); ghost.className = 'colghost'; ghost.textContent = (COLS.find(c => c.k === k) || {}).l || k;
+      linea = document.createElement('div'); linea.className = 'colind';
+      document.body.append(ghost, linea);
+      timer = setInterval(scorri, 30);
+      chiudiPop();
+    }
+    ghost.style.left = (ev.clientX + 12) + 'px'; ghost.style.top = (ev.clientY - 14) + 'px';
+    calcola(ev.clientX);
+  };
+  const fine = () => {
+    document.removeEventListener('pointermove', muovi);
+    document.removeEventListener('pointerup', fine);
+    document.removeEventListener('pointercancel', fine);
+    if (!attivo) return;
+    clearInterval(timer); ghost.remove(); linea.remove();
+    th.classList.remove('dragging'); document.body.classList.remove('colmove');
+    spostaColonna.appena = true; setTimeout(() => spostaColonna.appena = false, 80);
+    if (dest === k) return;
+    const tutte = colOrdinate().filter(c => !c.fix).map(c => c.k).filter(x => x !== k);
+    const i = dest ? tutte.indexOf(dest) : -1;
+    if (i < 0) tutte.push(k); else tutte.splice(i, 0, k);
+    UI.ordine = tutte; salvaUI(); render();
+  };
+  document.addEventListener('pointermove', muovi);
+  document.addEventListener('pointerup', fine);
+  document.addEventListener('pointercancel', fine);
 }
 
 /* ---------- schede (telefono) ---------- */
@@ -1686,11 +1757,12 @@ document.addEventListener('click', e => {
   }
   if (t.closest('#btn-cols')) {
     const b = t.closest('#btn-cols');
-    const html = `<div class="mh">Colonne visibili</div>` + COLS.filter(c => !c.fix).map(c => `<label class="mi" style="cursor:pointer"><input type="checkbox" class="cbx" data-col="${c.k}" ${UI.nascoste.includes(c.k) ? '' : 'checked'}>${esc(c.l)}</label>`).join('') +
-      `<div class="msep"></div><button class="mi" data-rl>${ic('ref','s')}Ripristina larghezze</button>`;
+    const html = `<div class="mh">Colonne visibili</div>` + colOrdinate().filter(c => !c.fix).map(c => `<label class="mi" style="cursor:pointer"><input type="checkbox" class="cbx" data-col="${c.k}" ${UI.nascoste.includes(c.k) ? '' : 'checked'}>${esc(c.l)}</label>`).join('') +
+      `<div class="msep"></div><button class="mi" data-ro>${ic('cols','s')}Ripristina ordine colonne</button><button class="mi" data-rl>${ic('ref','s')}Ripristina larghezze</button>`;
     apriPop(b, html, p => {
       p.addEventListener('change', ev => { const k = ev.target.dataset.col; if (!k) return; UI.nascoste = ev.target.checked ? UI.nascoste.filter(x => x !== k) : UI.nascoste.concat(k); salvaUI(); render(); });
       p.querySelector('[data-rl]').onclick = () => { UI.larg = {}; salvaUI(); chiudiPop(); render(); toast('Larghezze ripristinate'); };
+      p.querySelector('[data-ro]').onclick = () => { UI.ordine = []; salvaUI(); chiudiPop(); render(); toast('Ordine colonne ripristinato'); };
     });
     return;
   }
@@ -1738,7 +1810,7 @@ document.addEventListener('click', e => {
   }
 
   // intestazioni griglia
-  if (trascina.appena || t.closest('.rz')) return;
+  if (trascina.appena || spostaColonna.appena || t.closest('.rz')) return;
   const fb = t.closest('[data-filter]'); if (fb) { apriFiltro(fb, fb.dataset.filter); return; }
   const sb = t.closest('[data-sort]');
   if (sb) { const k = sb.dataset.sort; UI.sort = !UI.sort || UI.sort.k !== k ? { k, dir:1 } : UI.sort.dir === 1 ? { k, dir:-1 } : null; salvaUI(); render(); return; }
@@ -1762,7 +1834,11 @@ document.addEventListener('change', e => {
     render();
   }
 });
-document.addEventListener('pointerdown', e => { const m = e.target.closest('.rz'); if (m) trascina(e, m); });
+document.addEventListener('pointerdown', e => {
+  const m = e.target.closest('.rz'); if (m) { trascina(e, m); return; }
+  const th = e.target.closest('#g thead th.mv');
+  if (th && e.button === 0 && !e.target.closest('[data-filter]')) spostaColonna(e, th);
+});
 document.addEventListener('dblclick', e => { const m = e.target.closest('.rz'); if (m) { e.preventDefault(); delete UI.larg[m.dataset.rz]; salvaUI(); render(); } });
 let tq;
 document.addEventListener('input', e => {
