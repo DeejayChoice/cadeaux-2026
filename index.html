@@ -16,9 +16,12 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.02
+  VERSIONE: 02.03
 
   CHANGELOG
+  02.03 — Stampa: indirizzo su due righe con CAP in evidenza ("CAP ?" se manca),
+          colonna Note più stretta, più spazio a indirizzo e azienda, margini ridotti;
+          lo stato nelle note compare solo se l'elenco mescola stati diversi.
   02.02 — Stampa: elenco consegne (vista attuale con filtri/ordine/raggruppamento,
           oppure solo le righe selezionate), singolo giro o tutti i giri (uno per
           pagina). A4 orizzontale, casella da spuntare, riepilogo cadeaux da caricare.
@@ -424,7 +427,7 @@ button.kpi:hover{border-color:#cbd5e1}
 /* ---------- stampa ---------- */
 #stampa{display:none}
 @media print{
-  @page{size:A4 landscape;margin:10mm 10mm 12mm}
+  @page{size:A4 landscape;margin:8mm 8mm 10mm}
   html,body{height:auto;background:#fff}
   body>*:not(#stampa){display:none!important}
   #stampa{display:block;color:#000;font:10pt/1.3 Inter,Arial,sans-serif}
@@ -448,6 +451,10 @@ button.kpi:hover{border-color:#cbd5e1}
   .st tr.fatto .az{text-decoration:line-through}
   .st tr.gr td{border-bottom:1.5px solid #000;padding-top:10px;font-weight:700;font-size:10.5pt}
   .st .nb{font-size:8.5pt}
+  .st .via{font-size:10pt}
+  .st .loc{font-size:9.5pt;margin-top:1px}
+  .st .loc b{font-weight:700}
+  .st .manca{color:#b00;font-style:italic}
   .sf{margin-top:8px;font-size:8pt;color:#555;display:flex;justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -523,7 +530,7 @@ button.kpi:hover{border-color:#cbd5e1}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.02</div>
+    <div class="ver">v02.03</div>
   </aside>
 
   <div class="main">
@@ -559,7 +566,7 @@ button.kpi:hover{border-color:#cbd5e1}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.02';
+const VERSIONE = '02.03';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1468,19 +1475,22 @@ function renderRiepilogo(){
    ================================================================= */
 function righeStampa(lista, gruppo){
   let h = '', gPrec = null;
+  const statiMisti = new Set(lista.map(r => r.Stato)).size > 1;
   lista.forEach(r => {
     if (gruppo) {
       const g = val(r, gruppo) || 'Senza ' + (ETICHETTA[gruppo] || gruppo).toLowerCase();
       if (g !== gPrec) { h += `<tr class="gr"><td colspan="7">${esc(g)} · ${lista.filter(x => (val(x, gruppo) || 'Senza ' + (ETICHETTA[gruppo] || gruppo).toLowerCase()) === g).length}</td></tr>`; gPrec = g; }
     }
     const fatto = chiuso(r);
-    const ind = [val(r,'Indirizzo'), [val(r,'CAP'), val(r,'Localita')].filter(Boolean).join(' ') + (val(r,'Prov') ? ` (${val(r,'Prov')})` : '')].filter(x => x.trim()).join(', ');
-    const note = [val(r,'Note'), r.Stato !== 'Da consegnare' ? r.Stato : '', val(r,'Incaricato') ? 'Inc. ' + r.Incaricato : ''].filter(Boolean).join(' · ');
+    const via = val(r,'Indirizzo'), loc = val(r,'Localita'), cap = val(r,'CAP'), prov = val(r,'Prov');
+    const indHtml = (via ? `<div class="via">${esc(via)}</div>` : `<div class="via manca">via mancante</div>`) +
+      ((loc || cap) ? `<div class="loc">${cap ? `<b>${esc(cap)}</b>` : '<span class="manca">CAP ?</span>'} ${esc(loc)}${prov ? ` (${esc(prov)})` : ''}</div>` : `<div class="loc manca">località mancante</div>`);
+    const note = [val(r,'Note'), statiMisti && r.Stato !== 'Da consegnare' ? r.Stato : '', val(r,'Incaricato') ? 'Inc. ' + r.Incaricato : ''].filter(Boolean).join(' · ');
     h += `<tr class="${fatto ? 'fatto' : ''}">
       <td><span class="box">${fatto ? '✓' : ''}</span></td>
       <td class="tp">${esc(codiceGiro(r) || '')}</td>
       <td><div class="az">${esc(r.Azienda)}</div><div class="sub">${esc(val(r,'Referente'))}</div></td>
-      <td>${ind ? esc(ind) : '<i>indirizzo mancante</i>'}</td>
+      <td>${indHtml}</td>
       <td class="nb">${esc(val(r,'Telefono'))}</td>
       <td class="nb">${esc(val(r,'Cadeau'))}</td>
       <td class="nb">${esc(note)}</td></tr>`;
@@ -1494,7 +1504,7 @@ function paginaStampa(titolo, sotto, lista, gruppo){
     <div class="sh"><div><h1>${esc(titolo)}</h1>${sotto ? `<div style="font-size:9.5pt;margin-top:2px">${esc(sotto)}</div>` : ''}</div>
       <div class="r">Cadeaux Natale 2026 · Deejay Choice<br>${lista.length} consegne · ${lista.length - daFare.length} già fatte</div></div>
     <p class="carico"><b>Da caricare (${daFare.length}):</b> ${Object.keys(cad).sort(cmp).map(k => `${esc(k)} × <b>${cad[k]}</b>`).join(' &nbsp;·&nbsp; ') || '—'}</p>
-    <table class="st"><colgroup><col style="width:22px"><col style="width:34px"><col style="width:24%"><col style="width:26%"><col style="width:12%"><col style="width:11%"><col></colgroup>
+    <table class="st"><colgroup><col style="width:22px"><col style="width:34px"><col style="width:27%"><col style="width:33%"><col style="width:12.5%"><col style="width:10.5%"><col></colgroup>
       <thead><tr><th></th><th>#</th><th>Azienda / referente</th><th>Indirizzo</th><th>Telefono</th><th>Cadeau</th><th>Note</th></tr></thead>
       <tbody>${righeStampa(lista, gruppo)}</tbody></table>
     <div class="sf"><span>Stampato il ${esc(ora().split(' ').map((x, i) => i ? x : x.split('-').reverse().join('/')).join(' alle '))} da ${esc(op() || '—')}</span><span>Firma: ______________________</span></div>
