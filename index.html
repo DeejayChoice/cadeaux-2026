@@ -16,9 +16,14 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.03
+  VERSIONE: 02.04
 
   CHANGELOG
+  02.04 — Nuovi stati "Pronto da consegnare" e "Pronto da spedire": pulsante pacco
+          su ogni riga/scheda e nel dettaglio, azione in blocco "Pronti", riga intera
+          evidenziata (giallo = pronto da consegnare, azzurro = pronto da spedire),
+          scheda "Pronti", filtro e ordinamento per stato in ordine logico (pronti
+          per primi), conteggi pronti nel Riepilogo, legenda colori in fondo.
   02.03 — Stampa: indirizzo su due righe con CAP in evidenza ("CAP ?" se manca),
           colonna Note più stretta, più spazio a indirizzo e azienda, margini ridotti;
           lo stato nelle note compare solo se l'elenco mescola stati diversi.
@@ -140,11 +145,16 @@ table.g{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:1
 .g thead th{position:sticky;top:0;z-index:3;height:40px;background:#f9fafb;color:var(--ink2);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);overflow:visible}
 .g .c-sel{position:sticky;left:0;z-index:2;padding:0;text-align:center}
 .g .c-done{position:sticky;left:40px;z-index:2;padding:0;text-align:center}
-.g .c-az{position:sticky;left:84px;z-index:2;border-right:1px solid var(--line)}
+.g .c-pr{position:sticky;left:84px;z-index:2;padding:0;text-align:center}
+.g .c-az{position:sticky;left:128px;z-index:2;border-right:1px solid var(--line)}
 .g .c-act{position:sticky;right:0;z-index:2;border-left:1px solid var(--line2);padding:0 6px;text-align:right}
-.g thead .c-sel,.g thead .c-done,.g thead .c-az,.g thead .c-act{z-index:5}
+.g thead .c-sel,.g thead .c-done,.g thead .c-pr,.g thead .c-az,.g thead .c-act{z-index:5}
 .g tbody tr:hover td{background:#f8fafc}
-.g tbody tr.sel td{background:#eef6f2}
+.g tbody tr.st-pc td{background:#fff4d1}
+.g tbody tr.st-pc:hover td{background:#ffedb8}
+.g tbody tr.st-ps td{background:#e3eeff}
+.g tbody tr.st-ps:hover td{background:#d4e4ff}
+.g tbody tr.sel td{background:#e3f1ea}
 .g td.ac{box-shadow:inset 0 0 0 2px var(--acc)}
 .g td.empty{color:#c3c9d2}
 .g tr.st-dc td.c-sel{box-shadow:inset 3px 0 0 var(--dc-dot)}
@@ -152,6 +162,8 @@ table.g{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:1
 .g tr.st-ds td.c-sel{box-shadow:inset 3px 0 0 var(--ds-dot)}
 .g tr.st-ok td.c-sel{box-shadow:inset 3px 0 0 var(--ok-dot)}
 .g tr.st-an td.c-sel{box-shadow:inset 3px 0 0 var(--an-dot)}
+.g tr.st-pc td.c-sel{box-shadow:inset 3px 0 0 #d97706}
+.g tr.st-ps td.c-sel{box-shadow:inset 3px 0 0 #2563eb}
 .g tr.st-ok td.c-az .az{color:var(--ink2)}
 .g tr.pend td.c-az .az::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dc-dot);margin-left:7px;vertical-align:2px}
 .th{display:flex;align-items:center;gap:4px;height:100%}
@@ -188,6 +200,29 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .pill.st-ds{background:var(--ds-bg);color:var(--ds)}
 .pill.st-ok{background:var(--ok-bg);color:var(--ok)}
 .pill.st-an{background:var(--an-bg);color:var(--an)}
+.pill.st-pc{background:#fcd34d;color:#78350f}
+.pill.st-ps{background:#93c5fd;color:#1e3a8a}
+.prb{width:26px;height:26px;border-radius:7px;border:1.5px solid #cbd5e1;background:#fff;display:inline-grid;place-items:center;color:#94a3b8;padding:0;transition:all .15s;flex:none}
+.prb:hover{border-color:#d97706;color:#d97706}
+.prb.sp:hover{border-color:#2563eb;color:#2563eb}
+.prb.on{background:#f59e0b;border-color:#f59e0b;color:#fff}
+.prb.on.sp{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.prb.na{opacity:.2;pointer-events:none}
+.bigpr{width:100%;height:42px;border-radius:11px;border:1.5px solid #f59e0b;background:#fff;color:#b45309;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.bigpr.sp{border-color:#3b82f6;color:#1d4ed8}
+.bigpr.on{background:#f59e0b;color:#fff}
+.bigpr.on.sp{background:#3b82f6;color:#fff}
+.lg{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lg.pc{background:#fff4d1;border:1px solid #f59e0b}
+.lg.ps{background:#e3eeff;border:1px solid #3b82f6}
+.mc.st-pc{background:#fff8e1;border-color:#fcd34d}
+.mc.st-ps{background:#eef4ff;border-color:#93c5fd}
+.mc.st-pc::before{background:#d97706}
+.mc.st-ps::before{background:#2563eb}
+.mc-top .prb{margin-right:2px}
+.stop.st-pc{background:#fff8e1}
+.stop.st-ps{background:#eef4ff}
+.stop .prb{margin-right:4px}
 .av{width:26px;height:26px;border-radius:50%;font-size:10.5px;font-weight:700;color:#fff;display:inline-grid;place-items:center;letter-spacing:.02em;flex:none;border:0;padding:0}
 .avb{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:2px 6px 2px 2px;border-radius:999px;font-size:13px}
 .avb:hover{background:#eef0f3}
@@ -530,7 +565,7 @@ button.kpi:hover{border-color:#cbd5e1}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.03</div>
+    <div class="ver">v02.04</div>
   </aside>
 
   <div class="main">
@@ -566,18 +601,21 @@ button.kpi:hover{border-color:#cbd5e1}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.03';
+const VERSIONE = '02.04';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
-const STATI_DEF = ['Da consegnare', 'In evento', 'Da spedire', 'Consegnato', 'Spedito', 'Annullato'];
+const STATI_DEF = ['Da consegnare', 'Pronto da consegnare', 'Da spedire', 'Pronto da spedire', 'In evento', 'Consegnato', 'Spedito', 'Annullato'];
+const PRONTO = { 'Da consegnare':'Pronto da consegnare', 'Da spedire':'Pronto da spedire' };
+const RANGO = { 'Pronto da consegnare':0, 'Pronto da spedire':1, 'Da consegnare':2, 'Da spedire':3, 'In evento':4, 'Consegnato':5, 'Spedito':6, 'Annullato':7 };
+const rango = v => v in RANGO ? RANGO[v] : 50;
 const VUOTE = '(Vuote)';
 const K = { url:'cad26_url', pin:'cad26_pin', op:'cad26_op', cache:'cad26_cache', coda:'cad26_coda', ui:'cad26_ui2' };
 
 const COLS = [
   { k:'Azienda',    l:'Azienda',     w:250, ed:'txt', fix:true },
   { k:'Referente',  l:'Referente',   w:170, ed:'txt' },
-  { k:'Stato',      l:'Stato',       w:168, ed:'menu' },
+  { k:'Stato',      l:'Stato',       w:200, ed:'menu' },
   { k:'Incaricato', l:'Incaricato',  w:120, ed:'menu' },
   { k:'Cadeau',     l:'Cadeau',      w:140, ed:'sel' },
   { k:'Giro',       l:'Giro',        w:120, ed:'dl' },
@@ -598,15 +636,16 @@ const COLS = [
   { k:'ID',         l:'ID',          w:64,  hide:true },
   { k:'Aggiornato_il', l:'Modificato', w:140, hide:true },
 ];
-const W_SEL = 40, W_DONE = 44, W_ACT = 136;
-const FILTRI_MOBILE = ['Incaricato', 'Giro', 'Zona', 'Cadeau', 'Categoria', 'Modalita', 'Localita'];
+const W_SEL = 40, W_DONE = 44, W_PR = 44, W_ACT = 136;
+const FILTRI_MOBILE = ['Stato', 'Incaricato', 'Giro', 'Zona', 'Cadeau', 'Categoria', 'Modalita', 'Localita'];
 const ETICHETTA = Object.fromEntries(COLS.map(c => [c.k, c.l]));
 
 const TABS = [
   ['attivi', 'Da fare', r => !chiuso(r) && r.Stato !== 'Annullato'],
-  ['Da consegnare', 'Da consegnare', r => r.Stato === 'Da consegnare'],
+  ['pronti', 'Pronti', r => isPronto(r)],
+  ['Da consegnare', 'Da consegnare', r => r.Stato === 'Da consegnare' || r.Stato === 'Pronto da consegnare'],
   ['In evento', 'In evento', r => r.Stato === 'In evento'],
-  ['Da spedire', 'Da spedire', r => r.Stato === 'Da spedire'],
+  ['Da spedire', 'Da spedire', r => r.Stato === 'Da spedire' || r.Stato === 'Pronto da spedire'],
   ['fatti', 'Completate', r => chiuso(r)],
   ['tutti', 'Tutte', () => true],
 ];
@@ -647,10 +686,13 @@ const chiave = (r, k) => val(r, k) || VUOTE;
 const trova = id => righe.find(x => String(x.ID) === String(id));
 const chiuso = r => STATI_CHIUSI.includes(r.Stato);
 const haVerifica = r => val(r, 'Verifica') !== '';
+const isPronto = r => r.Stato === 'Pronto da consegnare' || r.Stato === 'Pronto da spedire';
+const daConsegnare = r => r.Stato === 'Da consegnare' || r.Stato === 'Pronto da consegnare';
+function unisciStati(l){ const extra = (l || []).filter(x => !STATI_DEF.includes(x)); return STATI_DEF.concat(extra); }
 const inCoda = id => coda.some(o => String(o.id) === String(id));
 const cmp = (a, b) => String(a).localeCompare(String(b), 'it', { numeric:true, sensitivity:'base' });
 
-function stCls(s){ return { 'Da consegnare':'st-dc', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || 'st-dc'; }
+function stCls(s){ return { 'Da consegnare':'st-dc', 'Pronto da consegnare':'st-pc', 'Pronto da spedire':'st-ps', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || 'st-dc'; }
 const COL_AV = { MB:'#0f6b4f', LP:'#1d4ed8', ME:'#c2410c', TA:'#7c3aed' };
 function colAv(s){ if (COL_AV[s]) return COL_AV[s]; let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 42%)`; }
 const avatar = (s, px) => `<span class="av" style="background:${colAv(s)}${px ? `;width:${px}px;height:${px}px;font-size:${Math.round(px * .42)}px` : ''}">${esc(String(s).slice(0,3))}</span>`;
@@ -731,7 +773,7 @@ async function api(params, body){
 }
 function caricaDati(j){
   righe = j.righe || []; liste = j.liste || {}; magazzino = j.magazzino || [];
-  if (!liste.Stato || !liste.Stato.length) liste.Stato = STATI_DEF;
+  liste.Stato = unisciStati(liste.Stato);
   coda.forEach(o => applicaLocale(o.id, o.fields, o.operatore));
   scrivi(K.cache, { righe: j.righe, liste, magazzino, quando: j.aggiornato });
 }
@@ -797,6 +839,16 @@ function modificaMolte(ids, fn){
   return n;
 }
 const modifica = (id, fields) => modificaMolte([id], () => fields);
+function pronto(id){
+  const r = trova(id); if (!r) return;
+  let nuovo;
+  if (isPronto(r)) nuovo = r.Stato === 'Pronto da spedire' ? 'Da spedire' : 'Da consegnare';
+  else if (PRONTO[r.Stato]) nuovo = PRONTO[r.Stato];
+  else { toast('"Pronto" vale solo per le consegne da consegnare o da spedire'); return; }
+  modifica(id, { Stato: nuovo });
+  if (PRONTO[r.Stato] === undefined && isPronto({ Stato: nuovo })) toast(`${r.Azienda} · ${nuovo.toLowerCase()}`);
+  if (String(aperto) === String(id)) apriDettaglio(id);
+}
 function spunta(id){
   const r = trova(id); if (!r) return;
   const prima = r.Stato, nuovo = chiuso(r) ? statoBase(r) : statoFatto(r);
@@ -829,7 +881,7 @@ function valoriFiltro(k){
   righe.forEach(r => { if (passa(r, { noField:k })) { const c = chiave(r, k); m.set(c, (m.get(c) || 0) + 1); } });
   // mostra anche i valori già selezionati che oggi non compaiono
   (UI.CF[k] || []).forEach(v => { if (!m.has(v)) m.set(v, 0); });
-  return [...m.entries()].sort((a, b) => a[0] === VUOTE ? 1 : b[0] === VUOTE ? -1 : cmp(a[0], b[0]));
+  return [...m.entries()].sort((a, b) => a[0] === VUOTE ? 1 : b[0] === VUOTE ? -1 : k === 'Stato' ? rango(a[0]) - rango(b[0]) : cmp(a[0], b[0]));
 }
 const nFiltri = () => Object.keys(UI.CF).length + (UI.mie ? 1 : 0) + (UI.ver ? 1 : 0);
 function pulisciFiltri(){ UI.CF = {}; UI.mie = false; UI.ver = false; q = ''; const s = $('#q'); if (s) s.value = ''; salvaUI(); render(); }
@@ -843,6 +895,7 @@ function ordina(a, b){
   const s = UI.sort;
   if (!s || !s.k) return ordinaBase(a, b);
   const x = val(a, s.k), y = val(b, s.k);
+  if (s.k === 'Stato') return s.dir * (rango(x) - rango(y)) || ordinaBase(a, b);
   if (!x !== !y) return x ? -1 : 1;
   return s.dir * cmp(x, y) || ordinaBase(a, b);
 }
@@ -851,6 +904,7 @@ function chiaveGruppo(r){ const g = UI.group; if (!g) return ''; return val(r, g
 function ordinaGruppi(a, b){
   if (!UI.group) return 0;
   const x = val(a, UI.group), y = val(b, UI.group);
+  if (UI.group === 'Stato') return rango(x) - rango(y);
   if (!x !== !y) return x ? -1 : 1;
   return cmp(x, y);
 }
@@ -903,6 +957,7 @@ function renderConsegne(){
         <div class="sp"></div>
         <div class="search"><svg class="ic s"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Cerca azienda, referente, località…" autocomplete="off"><span class="kbd">/</span></div>
         ${grid ? '' : `<button class="btn" id="btn-fm"></button>`}
+        <span id="ph-r" style="display:contents"></span>
         <button class="btn pri desk" id="btn-nuova">${ic('plus','s')}Nuova consegna</button>
       </div>
       <div class="tb"><div class="tabs" id="tabs"></div><div style="flex:1"></div><span id="tb-r" style="display:contents"></span></div>
@@ -920,10 +975,11 @@ function renderConsegne(){
   $('#tb-r').innerHTML = (grid ? `
       <button class="btn ${UI.mie ? 'on' : ''}" id="btn-mie">${ic('user','s')}Le mie</button>
       <button class="btn ${UI.ver ? 'on' : ''}" id="btn-ver">${ic('alert','s')}Da verificare</button>
-      <button class="btn ${UI.group ? 'on' : ''}" id="btn-grp" title="Raggruppa le righe">${ic('layers','s')}${UI.group ? 'Per ' + esc((ETICHETTA[UI.group] || UI.group).toLowerCase()) : ''}</button>
-      <button class="btn" id="btn-cols" title="Colonne visibili">${ic('cols','s')}</button>
+      <button class="btn ${UI.group ? 'on' : ''}" id="btn-grp" title="Raggruppa le righe">${ic('layers','s')}${UI.group ? 'Per ' + esc((ETICHETTA[UI.group] || UI.group).toLowerCase()) : 'Raggruppa'}</button>` : '');
+  $('#ph-r').innerHTML = (grid ? `
+      <button class="btn" id="btn-print" title="Stampa la vista (o solo le righe selezionate)">${ic('print','s')}</button>
       <button class="btn" id="btn-csv" title="Esporta la vista in CSV (Excel)">${ic('dl','s')}</button>
-      <button class="btn" id="btn-print" title="Stampa la vista (o solo le righe selezionate)">${ic('print','s')}</button>` : '') +
+      <button class="btn" id="btn-cols" title="Colonne visibili">${ic('cols','s')}</button>` : '') +
     `<button class="btn" id="btn-modo" title="${grid ? 'Passa alla vista a schede' : 'Passa alla vista tabella'}">${ic(grid ? 'cards' : 'grid', 's')}</button>`;
   const fm = $('#btn-fm');
   if (fm) { fm.className = 'btn' + (nf ? ' on' : ''); fm.innerHTML = `${ic('sliders','s')}Filtri${nf ? `<span class="badge">${nf}</span>` : ''}`; }
@@ -953,14 +1009,14 @@ function renderGriglia(vis){
   const cols = colVis();
   const tutteSel = vis.length && vis.every(r => selezionate.has(String(r.ID)));
   const fr = k => UI.sort && UI.sort.k === k ? ic(UI.sort.dir > 0 ? 'up' : 'dn', 's') : '';
-  let h = `<colgroup><col style="width:${W_SEL}px"><col style="width:${W_DONE}px">${cols.map(c => `<col data-k="${c.k}" style="width:${larg(c)}px">`).join('')}<col style="width:${W_ACT}px"></colgroup>`;
-  h += `<thead><tr><th class="c-sel"><input type="checkbox" class="cbx" id="sel-all" ${tutteSel ? 'checked' : ''} title="Seleziona tutte"></th><th class="c-done" title="Fatta">${ic('check','s')}</th>`;
+  let h = `<colgroup><col style="width:${W_SEL}px"><col style="width:${W_DONE}px"><col style="width:${W_PR}px">${cols.map(c => `<col data-k="${c.k}" style="width:${larg(c)}px">`).join('')}<col style="width:${W_ACT}px"></colgroup>`;
+  h += `<thead><tr><th class="c-sel"><input type="checkbox" class="cbx" id="sel-all" ${tutteSel ? 'checked' : ''} title="Seleziona tutte"></th><th class="c-done" title="Fatta">${ic('check','s')}</th><th class="c-pr" title="Pronto">${ic('pkg','s')}</th>`;
   cols.forEach(c => {
     h += `<th class="${c.fix ? 'c-az' : ''}" data-k="${c.k}"><div class="th"><span class="thl" data-sort="${c.k}">${esc(c.l)}${fr(c.k)}</span>
       <button class="fbtn ${UI.CF[c.k] ? 'on' : ''}" data-filter="${c.k}" title="Filtra">${ic('filter','s')}</button></div><span class="rz" data-rz="${c.k}"></span></th>`;
   });
   h += `<th class="c-act"></th></tr></thead><tbody>`;
-  const ncol = cols.length + 3;
+  const ncol = cols.length + 4;
   let gPrec = null, gCount = {};
   const lista = UI.group ? vis.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : vis;
   if (UI.group) lista.forEach(r => { const g = chiaveGruppo(r); gCount[g] = gCount[g] || [0, 0]; gCount[g][0]++; if (chiuso(r)) gCount[g][1]++; });
@@ -980,13 +1036,14 @@ function renderGriglia(vis){
   const gw = $('#gw'), g = $('#g');
   g.innerHTML = h;
   gw.querySelectorAll('.vuoto').forEach(x => x.remove());
-  g.style.width = (W_SEL + W_DONE + W_ACT + cols.reduce((t, c) => t + larg(c), 0)) + 'px';
+  g.style.width = (W_SEL + W_DONE + W_PR + W_ACT + cols.reduce((t, c) => t + larg(c), 0)) + 'px';
   if (!vis.length) gw.insertAdjacentHTML('beforeend', `<div class="vuoto">${ic('search')}<div>Nessuna consegna con questi filtri.</div><button class="linkbtn" data-pulisci>Pulisci filtri</button></div>`);
   if (renderGriglia._scroll) { gw.scrollLeft = renderGriglia._scroll[0]; gw.scrollTop = renderGriglia._scroll[1]; }
   // barra di stato
   const perCad = {}; vis.forEach(r => { const k = val(r,'Cadeau') || '—'; perCad[k] = (perCad[k] || 0) + 1; });
   $('#sbar').innerHTML = `<span><b>${vis.length}</b> righe</span><span><b>${vis.filter(chiuso).length}</b> fatte</span>` +
     Object.keys(perCad).sort(cmp).map(k => `<span>${esc(k)} <b>${perCad[k]}</b></span>`).join('') +
+    `<span><i class="lg pc"></i>Pronto da consegnare <b>${vis.filter(r => r.Stato === 'Pronto da consegnare').length}</b></span><span><i class="lg ps"></i>Pronto da spedire <b>${vis.filter(r => r.Stato === 'Pronto da spedire').length}</b></span>` +
     `<span class="hint">Doppio clic o Invio per modificare · frecce per spostarti</span>`;
   if (ac) evidenziaAc();
 }
@@ -995,7 +1052,8 @@ function rigaHtml(r, cols){
   const id = String(r.ID), fatto = chiuso(r);
   let h = `<tr data-id="${esc(id)}" class="${stCls(r.Stato)}${selezionate.has(id) ? ' sel' : ''}${inCoda(r.ID) ? ' pend' : ''}">
     <td class="c-sel"><input type="checkbox" class="cbx" data-sel ${selezionate.has(id) ? 'checked' : ''}></td>
-    <td class="c-done"><button class="done ${fatto ? 'on' : ''}" data-done title="${fatto ? 'Annulla' : 'Segna come ' + statoFatto(r).toLowerCase()}">${ic('check')}</button></td>`;
+    <td class="c-done"><button class="done ${fatto ? 'on' : ''}" data-done title="${fatto ? 'Annulla' : 'Segna come ' + statoFatto(r).toLowerCase()}">${ic('check')}</button></td>
+    <td class="c-pr">${prontoBtn(r)}</td>`;
   cols.forEach(c => { h += cellaHtml(r, c); });
   const tel = linkTel(r), wa = linkWa(r), nav = linkNaviga(r);
   h += `<td class="c-act">
@@ -1003,6 +1061,11 @@ function rigaHtml(r, cols){
   return h;
 }
 
+function prontoBtn(r, grande){
+  const on = isPronto(r), ok = on || PRONTO[r.Stato];
+  const sp = r.Stato === 'Pronto da spedire' || r.Stato === 'Da spedire';
+  return `<button class="prb ${on ? 'on' : ''} ${sp ? 'sp' : ''} ${ok ? '' : 'na'}" data-pronto ${grande ? 'style="width:30px;height:30px"' : ''} title="${on ? 'Pronto — clic per togliere' : ok ? (sp ? 'Segna pronto da spedire' : 'Segna pronto da consegnare') : ''}">${ic('pkg','s')}</button>`;
+}
 function cellaHtml(r, c){
   const v = val(r, c.k);
   const cls = (c.fix ? 'c-az ' : '') + (c.ed ? 'ed' : '');
@@ -1118,8 +1181,8 @@ function apriFiltro(anchor, k){
   const valori = valoriFiltro(k);
   const sel = new Set(UI.CF[k] || valori.map(v => v[0]));
   const html = `<div class="fp">
-    <button class="mi" data-ps="1">${ic('up','s')}Ordina dalla A alla Z</button>
-    <button class="mi" data-ps="-1">${ic('dn','s')}Ordina dalla Z alla A</button>
+    <button class="mi" data-ps="1">${ic('up','s')}${k === 'Stato' ? 'Ordina: pronti per primi' : 'Ordina dalla A alla Z'}</button>
+    <button class="mi" data-ps="-1">${ic('dn','s')}${k === 'Stato' ? 'Ordina: completate per prime' : 'Ordina dalla Z alla A'}</button>
     <div class="msep"></div>
     <div class="fs">${ic('search','s')}<input placeholder="Cerca in ${esc((ETICHETTA[k] || k).toLowerCase())}…"></div>
     <label class="all"><input type="checkbox" class="cbx" data-all><span class="t">(Seleziona tutto)</span></label>
@@ -1187,7 +1250,7 @@ function renderSchede(vis){
       <div class="mc-top">
         <div class="mc-n ${cg ? '' : 'v'}">${esc(cg || '—')}</div>
         <div class="mc-m"><button class="mc-az" data-open>${esc(r.Azienda)}</button><div class="mc-ref">${esc(val(r,'Referente') || '—')}${val(r,'Cadeau') ? ' · ' + esc(r.Cadeau) : ''}</div></div>
-        <button class="done ${fatto ? 'on' : ''}" data-done style="width:30px;height:30px">${ic('check')}</button>
+        ${prontoBtn(r, true)}<button class="done ${fatto ? 'on' : ''}" data-done style="width:30px;height:30px">${ic('check')}</button>
       </div>
       <div class="mc-addr ${ind ? '' : 'm'}">${ic('pin','s')}<span>${ind ? esc(ind) + (val(r,'Localita') ? ', ' + esc(r.Localita) : '') : 'Indirizzo mancante' + (val(r,'Localita') ? ' · ' + esc(r.Localita) : '')}</span></div>
       <div class="mc-tags"><span class="pill ${stCls(r.Stato)}">${esc(r.Stato || '—')}</span>${val(r,'Incaricato') ? `<span class="tag">${avatar(r.Incaricato, 18)}${esc(r.Incaricato)}</span>` : ''}${haVerifica(r) ? `<span class="tag w">${ic('alert','s')}Da verificare</span>` : ''}${inCoda(r.ID) ? `<span class="tag">${ic('clock','s')}In invio</span>` : ''}</div>
@@ -1209,7 +1272,7 @@ function apriFiltriMobile(){
   const d = $('#drawer');
   d.innerHTML = `<div class="dh"><div class="t"><h2>Filtri e ordinamento</h2><div class="sub">${visibili().length} consegne corrispondono</div></div><button class="xbtn" data-chiudi>${ic('x')}</button></div>
     <div class="db">
-      <div class="fsec"><h4>Ordina per</h4><div class="fchips">${[['','Giro e tappa'],['Azienda','Azienda'],['Localita','Località'],['Zona','Zona'],['Incaricato','Incaricato']].map(([k, l]) => `<button data-ord="${k}" class="${(UI.sort ? UI.sort.k : '') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="fsec"><h4>Ordina per</h4><div class="fchips">${[['','Giro e tappa'],['Stato','Pronti per primi'],['Azienda','Azienda'],['Localita','Località'],['Zona','Zona'],['Incaricato','Incaricato']].map(([k, l]) => `<button data-ord="${k}" class="${(UI.sort ? UI.sort.k : '') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="fsec"><h4>Raggruppa per</h4><div class="fchips">${[['','Nessuno'],['Giro','Giro'],['Zona','Zona'],['Incaricato','Incaricato'],['Localita','Località']].map(([k, l]) => `<button data-grpm="${k}" class="${UI.group === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="tgl"><span>Solo le mie consegne</span><input type="checkbox" class="sw" data-sw="mie" ${UI.mie ? 'checked' : ''}></div>
       <div class="tgl" style="margin-bottom:14px"><span>Solo da verificare</span><input type="checkbox" class="sw" data-sw="ver" ${UI.ver ? 'checked' : ''}></div>
@@ -1288,6 +1351,7 @@ function apriDettaglio(id){
         <a class="${tel ? '' : 'dis'}" href="${tel || '#'}">${ic('phone','l')}Chiama</a>
         <a class="${wa ? '' : 'dis'}" href="${wa || '#'}" target="_blank" rel="noopener">${ic('msg','l')}WhatsApp</a>
       </div>
+      ${isPronto(r) || PRONTO[r.Stato] ? `<button class="bigpr ${isPronto(r) ? 'on' : ''} ${r.Stato.includes('spedire') ? 'sp' : ''}" id="btn-pronto">${ic('pkg')}${isPronto(r) ? esc(r.Stato) + ' — tocca per togliere' : 'Segna come pronto ' + (r.Stato === 'Da spedire' ? 'da spedire' : 'da consegnare')}</button>` : ''}
       <button class="bigdone ${fatto ? 'on' : ''}" id="btn-big">${ic('check')}${fatto ? esc(r.Stato) + ' — tocca per annullare' : 'Segna come ' + statoFatto(r).toLowerCase()}</button>
       ${val(r,'Consegnato_il') ? `<div class="info">${ic('clock','s')}${esc(r.Stato)} il ${esc(r.Consegnato_il)}${val(r,'Consegnato_da') ? ' da ' + esc(r.Consegnato_da) : ''}</div>` : ''}
       ${haVerifica(r) ? `<div class="alert"><div class="ah">${ic('alert','s')}Da verificare</div><ul>${String(r.Verifica).split('|').map(s => `<li>${esc(s.trim())}</li>`).join('')}</ul><button class="btn" id="btn-risolto">${ic('check','s')}Segna come risolto</button></div>` : ''}
@@ -1297,6 +1361,7 @@ function apriDettaglio(id){
     <div class="df"><button class="btn" data-chiudi>Chiudi</button><button class="btn pri" id="btn-salva">${ic('check','s')}Salva modifiche</button></div>`;
   d.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = chiudiDrawer);
   $('#btn-big').onclick = () => spunta(r.ID);
+  const bp = $('#btn-pronto'); if (bp) bp.onclick = () => pronto(r.ID);
   const br = $('#btn-risolto'); if (br) br.onclick = () => { modifica(r.ID, { Verifica: '' }); apriDettaglio(r.ID); toast('Segnalazione risolta'); };
   $('#btn-salva').onclick = () => salvaDettaglio(r.ID);
   document.querySelectorAll('#g tr.aperta').forEach(t => t.classList.remove('aperta'));
@@ -1359,6 +1424,7 @@ function aggiornaBulk(){
     <button class="bb" data-b="Incaricato">${ic('user','s')}Assegna</button>
     <button class="bb" data-b="Stato">${ic('layers','s')}Stato</button>
     <button class="bb" data-b="Giro">${ic('route','s')}Giro</button>
+    <button class="bb" data-b="pronti">${ic('pkg','s')}Pronti</button>
     <button class="bb" data-b="fatte">${ic('check','s')}Segna fatte</button>
     <button class="bb" data-b="altro">${ic('edit','s')}Altro</button>
     <button class="bb" data-b="stampa">${ic('print','s')}Stampa</button>
@@ -1385,9 +1451,10 @@ function renderGiri(){
   const tp = r => (r.Tappa === '' || r.Tappa == null) ? 999 : Number(r.Tappa);
   let giri = nomi.map(g => ({ g, tappe: conGiro.filter(r => r.Giro === g).sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda)) }));
   if (UI.giriMiei) giri = giri.filter(x => x.tappe.some(r => val(r,'Incaricato') === op()));
-  const daOrg = righe.filter(r => !val(r,'Giro') && r.Modalita !== 'Spedizione' && r.Stato === 'Da consegnare');
+  const daOrg = righe.filter(r => !val(r,'Giro') && r.Modalita !== 'Spedizione' && daConsegnare(r));
   const sped = righe.filter(r => r.Modalita === 'Spedizione' && r.Stato !== 'Annullato');
   const card = (titolo, lettera, sotto, tappe, conPercorso, alt) => {
+    // le tappe pronte hanno lo sfondo evidenziato
     const f = tappe.filter(chiuso).length;
     const aperte = tappe.filter(r => !chiuso(r) && val(r,'Indirizzo'));
     const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
@@ -1403,11 +1470,11 @@ function renderGiri(){
       <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)}</span></div>${inc.map(i => avatar(i)).join('')}</div>
       <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length}</small></div>
       ${pulsanti ? `<div class="gacts">${pulsanti}</div>` : ''}
-      ${tappe.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''}" data-id="${esc(r.ID)}">
+      ${tappe.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)}" data-id="${esc(r.ID)}">
         <span class="sn">${chiuso(r) ? ic('check','s') : esc(val(r,'Tappa') || '•')}</span>
         <div class="si"><button data-open>${esc(r.Azienda)}</button><span>${esc(val(r,'Localita') || 'Località mancante')}${val(r,'Indirizzo') ? '' : ' · senza indirizzo'} · ${esc(r.Stato)}</span></div>
         <a class="ib ${linkTel(r) ? '' : 'dis'}" href="${linkTel(r) || '#'}" title="Chiama">${ic('phone','s')}</a>
-        <button class="done ${chiuso(r) ? 'on' : ''}" data-done>${ic('check')}</button>
+        ${prontoBtn(r)}<button class="done ${chiuso(r) ? 'on' : ''}" data-done>${ic('check')}</button>
       </div>`).join('')}
     </div>`;
   };
@@ -1438,16 +1505,16 @@ function renderRiepilogo(){
   const zone = [...new Set(att.map(r => val(r,'Zona') || 'Senza zona'))].sort(cmp);
   const senzaInd = att.filter(r => !chiuso(r) && !val(r,'Indirizzo')).length;
   const senzaInc = att.filter(r => !chiuso(r) && !val(r,'Incaricato') && r.Modalita !== 'Spedizione').length;
-  const senzaGiro = att.filter(r => !chiuso(r) && !val(r,'Giro') && r.Modalita !== 'Spedizione' && r.Stato === 'Da consegnare').length;
+  const senzaGiro = att.filter(r => !chiuso(r) && !val(r,'Giro') && r.Modalita !== 'Spedizione' && daConsegnare(r)).length;
   const daVer = att.filter(haVerifica).length;
   const kpi = (l, v, s, col, tab) => `<button class="kpi" data-kpi="${esc(tab)}"><div class="l"><i style="background:${col}"></i>${l}</div><div class="v num">${v}</div><div class="s">${s}</div></button>`;
   p.innerHTML = `
     <div class="ph"><div><h1>Riepilogo</h1><p>Natale 2026 · aggiornato ${esc(ora().slice(11))}</p></div></div>
     <div class="kpis">
       ${kpi('Completate', `${fatti}<span style="font-size:16px;color:var(--muted);font-weight:600"> / ${tot}</span>`, pct + '% del totale', 'var(--ok-dot)', 'fatti')}
-      ${kpi('Da consegnare', n('Da consegnare'), 'a mano', 'var(--dc-dot)', 'Da consegnare')}
+      ${kpi('Da consegnare', n('Da consegnare') + n('Pronto da consegnare'), `di cui ${n('Pronto da consegnare')} pronti`, 'var(--dc-dot)', 'Da consegnare')}
       ${kpi('In evento', n('In evento'), 'da dare durante gli eventi', 'var(--ev-dot)', 'In evento')}
-      ${kpi('Da spedire', n('Da spedire'), 'con corriere', 'var(--ds-dot)', 'Da spedire')}
+      ${kpi('Da spedire', n('Da spedire') + n('Pronto da spedire'), `di cui ${n('Pronto da spedire')} pronti`, 'var(--ds-dot)', 'Da spedire')}
       ${kpi('Da verificare', daVer, 'righe con problemi aperti', 'var(--dc)', 'ver')}
     </div>
     <div class="card big-prog"><b class="num" style="font-size:20px">${pct}%</b><div class="bar"><i style="width:${pct}%"></i></div><span style="color:var(--ink2);font-size:13px">${tot - fatti} ancora da fare</span></div>
@@ -1636,6 +1703,7 @@ document.addEventListener('click', e => {
     else if (a === 'Incaricato' || a === 'Stato') menu(bb, vociCampo(a, null, true), x => conferma(`${ETICHETTA[a]}: ${x.value || 'nessuno'}`, `Applicare a ${n} ${n === 1 ? 'consegna' : 'consegne'}?`, () => applicaBlocco(a, x.value), 'Applica'));
     else if (a === 'Giro') chiediValore(`Imposta giro su ${n} consegne`, 'Giro', x => applicaBlocco('Giro', x));
     else if (a === 'fatte') conferma('Segna come fatte', `Segnare ${n} consegne come consegnate/spedite?`, () => { const k = modificaMolte([...selezionate], r => !chiuso(r) ? { Stato: statoFatto(r) } : null); toast(`${k} consegne segnate come fatte`); }, 'Segna fatte');
+    else if (a === 'pronti') { const k = modificaMolte([...selezionate], r => PRONTO[r.Stato] ? { Stato: PRONTO[r.Stato] } : null); toast(k ? `${k} consegne segnate come pronte` : 'Nessuna delle selezionate può diventare "pronta"'); }
     else if (a === 'stampa') stampaConsegne(righe.filter(r => selezionate.has(String(r.ID))).sort(ordina), `${n} consegne selezionate`);
     else if (a === 'altro') menu(bb, [{ h:'Modifica campo' }, ...['Zona','Cadeau','Modalita','Categoria','Note','Tappa','Localita'].map(k => ({ value:k, label: ETICHETTA[k] || k }))], x => chiediValore(`Modifica ${n} consegne`, x.value, v => applicaBlocco(x.value, x.value === 'Tappa' && v !== '' && !isNaN(v) ? Number(v) : v)));
     return;
@@ -1660,6 +1728,7 @@ document.addEventListener('click', e => {
   if (holder && !t.closest('#drawer')) {
     const id = holder.dataset.id;
     if (t.closest('[data-done]')) { spunta(id); return; }
+    if (t.closest('[data-pronto]')) { pronto(id); return; }
     if (t.closest('[data-open]')) { apriDettaglio(id); return; }
     const mb = t.closest('[data-menu]'); if (mb) { apriMenuCampo(mb, id, mb.dataset.menu); return; }
     if (t.closest('a,[data-sel]')) return;
@@ -1763,7 +1832,7 @@ function esportaCsv(){
    ================================================================= */
 (function avvio(){
   const c = leggi(K.cache, null);
-  if (c && c.righe) { righe = c.righe; liste = c.liste || {}; magazzino = c.magazzino || []; if (!liste.Stato) liste.Stato = STATI_DEF; coda.forEach(o => applicaLocale(o.id, o.fields, o.operatore)); }
+  if (c && c.righe) { righe = c.righe; liste = c.liste || {}; magazzino = c.magazzino || []; liste.Stato = unisciStati(liste.Stato); coda.forEach(o => applicaLocale(o.id, o.fields, o.operatore)); }
   render();
   if (!pin() || !op()) { mostraLogin(''); return; }
   carica(true).then(() => invia());
