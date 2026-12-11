@@ -16,9 +16,11 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.05
+  VERSIONE: 02.06
 
   CHANGELOG
+  02.06 — Menu laterale richiudibile (hamburger): da chiuso resta una barra sottile
+          con le sole icone e i nomi al passaggio del mouse; stato salvato sul dispositivo.
   02.05 — Tabella: colonne riordinabili trascinando l'intestazione (linea verde
           indica dove cade, scorrimento automatico ai bordi); ordine salvato sul
           dispositivo e usato anche da Esporta; "Ripristina ordine colonne" nel menu Colonne.
@@ -77,7 +79,20 @@ svg.ic.l{width:20px;height:20px}
 /* ---------- shell ---------- */
 .app{display:grid;grid-template-columns:236px minmax(0,1fr);height:100dvh}
 .side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px 14px;min-height:0}
-.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 4px 18px}
+.hamb{border:0;background:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--ink2);padding:0;flex:none}
+.hamb:hover{background:#f3f4f6;color:var(--ink)}
+.app{transition:grid-template-columns .2s ease}
+.app.mini{grid-template-columns:64px minmax(0,1fr)}
+.app.mini .side{padding:18px 8px 14px}
+.app.mini .lbl,.app.mini .cnt,.app.mini .brand .logo,.app.mini .prog-mini,.app.mini .who,.app.mini .me>svg,.app.mini .ver{display:none}
+.app.mini .brand{justify-content:center;padding:0 0 18px}
+.app.mini .nav button{justify-content:center;padding:10px 0}
+.app.mini .me{justify-content:center;padding:8px 0;position:relative}
+.app.mini .me::after{content:"";position:absolute;right:9px;bottom:8px;width:9px;height:9px;border-radius:50%;background:var(--sync-c,var(--ok-dot));box-shadow:0 0 0 2px #fff}
+.app.mini .nav button[data-view="consegne"]{position:relative}
+.app.mini .nav button[data-view="consegne"]::after{content:attr(data-n);position:absolute;top:3px;right:5px;font-size:9.5px;font-weight:700;background:var(--acc);color:#fff;border-radius:999px;padding:0 4px;line-height:15px;min-width:15px;text-align:center}
+.app.mini .nav button[data-view="consegne"][data-n=""]::after{display:none}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--acc);color:#fff;display:grid;place-items:center}
 .brand b{display:block;font-size:15px;letter-spacing:-.01em}
 .brand small{display:block;color:var(--muted);font-size:12px}
@@ -541,6 +556,7 @@ button.kpi:hover{border-color:#cbd5e1}
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
 </svg>
 
@@ -563,18 +579,18 @@ button.kpi:hover{border-color:#cbd5e1}
 </div>
 
 <!-- ============ APP ============ -->
-<div class="app">
+<div class="app" id="app">
   <aside class="side">
-    <div class="brand"><div class="logo"><svg class="ic"><use href="#i-gift"/></svg></div><div><b>Cadeaux 2026</b><small>Deejay Choice Eventi</small></div></div>
+    <div class="brand"><button class="hamb" id="btn-side" title="Chiudi il menu"><svg class="ic"><use href="#i-menu"/></svg></button><div class="logo"><svg class="ic"><use href="#i-gift"/></svg></div><div class="lbl"><b>Cadeaux 2026</b><small>Deejay Choice Eventi</small></div></div>
     <nav class="nav" id="nav">
-      <button data-view="consegne"><svg class="ic"><use href="#i-list"/></svg>Consegne<span class="cnt" id="n-cons"></span></button>
-      <button data-view="giri"><svg class="ic"><use href="#i-route"/></svg>Giri<span class="cnt" id="n-giri"></span></button>
-      <button data-view="riepilogo"><svg class="ic"><use href="#i-dash"/></svg>Riepilogo</button>
+      <button data-view="consegne" title="Consegne"><svg class="ic"><use href="#i-list"/></svg><span class="lbl">Consegne</span><span class="cnt" id="n-cons"></span></button>
+      <button data-view="giri" title="Giri"><svg class="ic"><use href="#i-route"/></svg><span class="lbl">Giri</span><span class="cnt" id="n-giri"></span></button>
+      <button data-view="riepilogo" title="Riepilogo"><svg class="ic"><use href="#i-dash"/></svg><span class="lbl">Riepilogo</span></button>
     </nav>
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
-    <button class="me" id="btn-me"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.05</div>
+    <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
+    <div class="ver">v02.06</div>
   </aside>
 
   <div class="main">
@@ -610,7 +626,7 @@ button.kpi:hover{border-color:#cbd5e1}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.05';
+const VERSIONE = '02.06';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -926,7 +942,11 @@ function render(){
   const tot = righe.filter(r => r.Stato !== 'Annullato').length, fatti = righe.filter(chiuso).length;
   $('#pm-t').textContent = `${fatti}/${tot}`;
   $('#pm-b').style.width = tot ? (fatti / tot * 100) + '%' : 0;
-  $('#n-cons').textContent = righe.filter(r => !chiuso(r) && r.Stato !== 'Annullato').length || '';
+  const nAperte = righe.filter(r => !chiuso(r) && r.Stato !== 'Annullato').length || '';
+  $('#n-cons').textContent = nAperte;
+  document.querySelector('.nav [data-view="consegne"]').dataset.n = nAperte;
+  $('#app').classList.toggle('mini', !!UI.sideChiusa);
+  $('#btn-side').title = UI.sideChiusa ? 'Apri il menu' : 'Chiudi il menu';
   $('#n-giri').textContent = new Set(righe.filter(r => val(r,'Giro')).map(r => r.Giro)).size || '';
   const o = op() || '?';
   ['#me-av', '#me-av-m'].forEach(s => { const el = $(s); el.textContent = o; el.style.background = colAv(o); });
@@ -943,6 +963,7 @@ function aggiornaSync(offline){
   const off = offline || !navigator.onLine;
   const cls = off ? 'dot off' : coda.length ? 'dot q' : 'dot';
   $('#sync-dot').className = cls; $('#sync-dot-m').className = cls;
+  $('#app').style.setProperty('--sync-c', off ? '#ef4444' : coda.length ? 'var(--dc-dot)' : 'var(--ok-dot)');
   $('#sync-t').textContent = off ? (coda.length ? `Offline · ${coda.length} da inviare` : 'Offline') : coda.length ? `Invio di ${coda.length} modifiche…` : 'Sincronizzato';
 }
 function vai(view){
@@ -1726,6 +1747,7 @@ function menuUtente(anchor){
 document.addEventListener('click', e => {
   const t = e.target;
   const v = t.closest('[data-view]'); if (v) { vai(v.dataset.view); return; }
+  if (t.closest('#btn-side')) { UI.sideChiusa = !UI.sideChiusa; salvaUI(); $('#app').classList.toggle('mini', UI.sideChiusa); $('#btn-side').title = UI.sideChiusa ? 'Apri il menu' : 'Chiudi il menu'; return; }
   if (t.closest('#btn-me')) { menuUtente(t.closest('#btn-me')); return; }
   if (t.closest('#btn-me-m')) { menuUtente(t.closest('#btn-me-m')); return; }
   if (t.closest('#fab') || t.closest('#btn-nuova')) { apriNuova(); return; }
