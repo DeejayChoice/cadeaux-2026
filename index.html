@@ -18,9 +18,13 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.08
+  VERSIONE: 02.09
 
   CHANGELOG
+  02.09 — Giri: escluse le consegne "In evento" e quelle da spedire/spedite (anche se
+          hanno ancora un giro assegnato): non compaiono nelle tappe, nei conteggi, nei
+          percorsi Maps né nelle stampe dei giri. Le spedizioni restano nella scheda
+          "Spedizioni" della pagina Giri.
   02.08 — iPhone: niente zoom automatico sui campi (testo 16px), scorrimento nativo
           della pagina con barra in alto fissa, pagina bloccata sotto i pannelli aperti,
           pulsanti più grandi e senza ritardo al tocco, effetti "hover" disattivati sul
@@ -698,7 +702,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.08</div>
+    <div class="ver">v02.09</div>
   </aside>
 
   <div class="main">
@@ -738,7 +742,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.08';
+const VERSIONE = '02.09';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -825,6 +829,9 @@ const chiuso = r => STATI_CHIUSI.includes(r.Stato);
 const haVerifica = r => val(r, 'Verifica') !== '';
 const isPronto = r => r.Stato === 'Pronto da consegnare' || r.Stato === 'Pronto da spedire';
 const daConsegnare = r => r.Stato === 'Da consegnare' || r.Stato === 'Pronto da consegnare';
+const daSpedire = r => r.Modalita === 'Spedizione' || /spedi/i.test(r.Stato || '');
+// nei giri vanno solo le consegne a mano: niente "In evento", niente spedizioni, niente annullate
+const inGiro = r => !!val(r, 'Giro') && r.Stato !== 'Annullato' && r.Stato !== 'In evento' && !daSpedire(r);
 function unisciStati(l){ const extra = (l || []).filter(x => !STATI_DEF.includes(x)); return STATI_DEF.concat(extra); }
 const inCoda = id => coda.some(o => String(o.id) === String(id));
 const cmp = (a, b) => String(a).localeCompare(String(b), 'it', { numeric:true, sensitivity:'base' });
@@ -1059,7 +1066,7 @@ function render(){
   document.querySelector('.nav [data-view="consegne"]').dataset.n = nAperte;
   $('#app').classList.toggle('mini', !!UI.sideChiusa);
   $('#btn-side').title = UI.sideChiusa ? 'Apri il menu' : 'Chiudi il menu';
-  $('#n-giri').textContent = new Set(righe.filter(r => val(r,'Giro')).map(r => r.Giro)).size || '';
+  $('#n-giri').textContent = new Set(righe.filter(inGiro).map(r => r.Giro)).size || '';
   const o = op() || '?';
   ['#me-av', '#me-av-m'].forEach(s => { const el = $(s); el.textContent = o; el.style.background = colAv(o); });
   $('#me-n').textContent = o;
@@ -1654,13 +1661,13 @@ function linkPercorso(tappe){
 }
 function renderGiri(){
   const p = $('#page'); p.className = 'page scroll'; p.dataset.s = 'giri';
-  const conGiro = righe.filter(r => val(r,'Giro') && r.Stato !== 'Annullato');
+  const conGiro = righe.filter(inGiro);
   const nomi = [...new Set(conGiro.map(r => r.Giro))].sort(cmp);
   const tp = r => (r.Tappa === '' || r.Tappa == null) ? 999 : Number(r.Tappa);
   let giri = nomi.map(g => ({ g, tappe: conGiro.filter(r => r.Giro === g).sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda)) }));
   if (UI.giriMiei) giri = giri.filter(x => x.tappe.some(r => val(r,'Incaricato') === op()));
   const daOrg = righe.filter(r => !val(r,'Giro') && r.Modalita !== 'Spedizione' && daConsegnare(r));
-  const sped = righe.filter(r => r.Modalita === 'Spedizione' && r.Stato !== 'Annullato');
+  const sped = righe.filter(r => daSpedire(r) && r.Stato !== 'Annullato');
   const card = (titolo, lettera, sotto, tappe, conPercorso, alt) => {
     // le tappe pronte hanno lo sfondo evidenziato
     const f = tappe.filter(chiuso).length;
@@ -2008,7 +2015,7 @@ function stampaConsegne(lista, sotto){
 }
 function tappeGiro(g){
   const tp = r => (r.Tappa === '' || r.Tappa == null || isNaN(Number(r.Tappa))) ? 999 : Number(r.Tappa);
-  return righe.filter(r => r.Giro === g && r.Stato !== 'Annullato').sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda));
+  return righe.filter(r => r.Giro === g && inGiro(r)).sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda));
 }
 function paginaGiro(g){
   const tappe = tappeGiro(g);
@@ -2090,7 +2097,7 @@ document.addEventListener('click', e => {
   if (t.closest('#btn-print')) { stampaConsegne(selezionate.size ? righe.filter(r => selezionate.has(String(r.ID))).sort(ordina) : visibili(), selezionate.size ? `${selezionate.size} consegne selezionate` : ''); return; }
   const sg = t.closest('[data-stampa-giro]'); if (sg) { stampa(paginaGiro(sg.dataset.stampaGiro)); return; }
   if (t.closest('#btn-stampa-giri')) {
-    let nomi = [...new Set(righe.filter(r => val(r,'Giro')).map(r => r.Giro))].sort(cmp);
+    let nomi = [...new Set(righe.filter(inGiro).map(r => r.Giro))].sort(cmp);
     if (UI.giriMiei) nomi = nomi.filter(g => tappeGiro(g).some(r => val(r,'Incaricato') === op()));
     if (!nomi.length) { toast('Nessun giro da stampare'); return; }
     stampa(nomi.map(paginaGiro).join('')); return;
