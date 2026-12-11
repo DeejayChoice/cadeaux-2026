@@ -8,6 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cadeaux">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADd0lEQVR4Xu3dUW6bUBCGUafqe7qzdh/pcrqQLq1L6EOkKEoM5idwZ659zrMLhjv9MMhynp5ffl7gmm9OC0sMB4aDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykFMOlIOccqAc5JQD5SCnHCgHOeVAOcgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzkvuf/pK9/f/4uvbkfv38d+75H7qvK0x381OTKOn32xSkZua9ycw9HtFTv7RiRkftqYtbh2L1UO0Zk5L5amfJu5ZDVulw2bWfkvrqZbziOWq1X61sbua+GJhuOY1drfT5G7qunmYbjjNVamo+R+2prmuE4b7U+z8fIfXU2x3CcvVrv52Pkvpq7qyekl8v1BxgnrffVhyUn7avEBM85Np7um8+1Nm5ni6P2dXM7tea4rNy05Sxvec0WW7az5TX9dR+OLf/dt6/E9lcu2b6FLa/ccnSFJrisrD+q2rIGH+xekgP3tWNT480xHG8+rOvuU7xjPg7Z1+6NlJjsbuXt5O5Y3VpzjcWrycpxoGi8Zlzar+v+gZRChoNFhoNFj/uZg5uUA5cVcsqBcpBTDpSDnHKgHOSUA+UgpxwoB7kW3wSLvnfzOMq/YVR/WTEZS8rPTPFwlB9/c7Xnp3I4ao98FoVnqWw4Co95OlXnqmw46M9w4DkHOeVAOci1eEL62ciHg+v3AsPeSdUtyYqmw9HnTPV5J+P5zIHPHOSUA+Ugpxz0K8ewW8Q7UHWuKstRdcxzKTxLlcOx9GvUvCmcjMulejjMx4rayWj9a4IP9WiyfA6uKr6sLHmoybj518SqdByOR5uMVw2Put1wNDxHw3Q79nbDQR+Gg0WGA8NBTjlY1PRrgkvOeFg0+Duk3W5JVigHPnOQUw6Ug5xyoBzklAPlIKccKAc55UA5yCkHykFOOVAOcsqBcpBTDpSDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykJvsZ5/G/2bS+D324bKCywo55UA5yCkH85TjjJ+hnUW3Y+9Yjm7naIyGR91xOB7wrwI2nIwWfx1ySc/zdYa2R/r0/PLzjAPmDjS9rNCB4WCeW1n6UA6Ug5xyoBzklAPlIKccKAc55UA5yCkHykFOOVAOcsqBcpBTDpSDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45WPQftqbP7STEyRUAAAAASUVORK5CYII=">
 <title>Cadeaux 2026 · Deejay Choice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,9 +18,15 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.07
+  VERSIONE: 02.08
 
   CHANGELOG
+  02.08 — iPhone: niente zoom automatico sui campi (testo 16px), scorrimento nativo
+          della pagina con barra in alto fissa, pagina bloccata sotto i pannelli aperti,
+          pulsanti più grandi e senza ritardo al tocco, effetti "hover" disattivati sul
+          touch, barra in basso sfocata anche su Safari, numeri di telefono non
+          trasformati in link da Safari, anteprima bollettini adattata alla larghezza,
+          icona per la schermata Home. Su telefono sempre vista a schede.
   02.07 — Bollettini di spedizione GLS: dalle consegne selezionate (o da tutte quelle
           da spedire) prepara il modulo GLS compilato con mittente, destinatario,
           CAP, telefono, peso (letto dalle note), colli, dimensioni, contenuto, porto
@@ -525,7 +533,7 @@ button.kpi:hover{border-color:#cbd5e1}
 .bsp .err{color:var(--err);font-size:12px;font-weight:600}
 .opt{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:12px}
 .opt select,.opt input{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff}
-@media (max-width:980px){ .bolb{grid-template-columns:1fr;overflow:auto} .bol-l{overflow:visible;border-right:0} .bol-r{overflow:visible} .bol-r .anteprima{transform:scale(.5);margin-bottom:calc(420pt * -.5);margin-right:calc(595pt * -.5)} .bolw{padding:0} .bolm{border-radius:0} }
+@media (max-width:980px){ .bolb{grid-template-columns:minmax(0,1fr);overflow:auto} .bol-r{overflow:hidden} .bol-l{overflow:visible;border-right:0} .bol-r{overflow:visible} .bol-r .anteprima{transform:scale(.5);margin-bottom:calc(420pt * -.5);margin-right:calc(595pt * -.5)} .bolw{padding:0} .bolm{border-radius:0} }
 @media print{
   .bolpag{width:210mm;height:296mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;page-break-after:always;break-after:page;overflow:hidden}
   .bolpag:last-child{page-break-after:auto;break-after:auto}
@@ -563,6 +571,57 @@ button.kpi:hover{border-color:#cbd5e1}
   .st .loc b{font-weight:700}
   .st .manca{color:#b00;font-style:italic}
   .sf{margin-top:8px;font-size:8pt;color:#555;display:flex;justify-content:space-between}
+}
+/* ---------- iPhone / touch ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,input,select,textarea,label{touch-action:manipulation}
+input[type=search]{-webkit-appearance:none;appearance:none}
+input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
+.bnav{-webkit-backdrop-filter:blur(10px)}
+.db,.bol-l,.bol-r,.pop .fl{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@supports (-webkit-touch-callout:none){ input,select,textarea{font-size:16px!important} }
+@media (hover:none){
+  .btn:hover{background:#fff;border-color:var(--line)}
+  .btn.pri:hover{background:var(--acc);border-color:var(--acc)}
+  .btn.on:hover{background:var(--acc-bg);border-color:#b9dccd}
+  .nav button:hover,.me:hover,.hamb:hover,.ib:hover,.mi:hover{background:none}
+  .done:not(.on):hover{border-color:#cbd5e1;color:transparent}
+  .prb:not(.on):hover{border-color:#cbd5e1;color:#94a3b8}
+  .qa a:hover{border-color:var(--line);color:var(--ink);background:#fff}
+}
+@media (max-width:860px){
+  body.lock{overflow:hidden}
+  html,body{height:auto}
+  .app{display:block;height:auto;min-height:100dvh}
+  .main{display:block;min-height:0}
+  .topbar{position:sticky;top:0;z-index:45;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .page,.page.mob,.page.scroll{overflow:visible;display:block;min-height:0}
+  .search input,.inp,.fp .fs input,.bg2 .inp,.opt select,.opt input{font-size:16px;height:44px}
+  textarea.inp{height:auto}
+  .btn{height:42px}
+  .tabs button{padding:8px 12px}
+  .mc-top .done,.mc-top .prb{width:40px!important;height:40px!important;border-radius:12px}
+  .mc-top .done{border-radius:50%}
+  .mc-acts a,.mc-acts button{height:44px}
+  .mc-az{font-size:16px}
+  .fchips button{height:38px;padding:0 14px}
+  .xbtn{width:40px;height:40px}
+  .stop{padding:11px 14px}
+  .stop .done,.stop .prb{width:34px;height:34px}
+  .stop .ib{width:36px;height:36px}
+  .gacts .btn{height:40px}
+  .bigdone,.bigpr{height:50px}
+  .tbl{font-size:12.5px}.tbl td,.tbl th{padding:7px 4px}
+  .drawer{height:100dvh;bottom:auto}
+  .dh{padding-top:calc(14px + var(--st))}
+  .bolh{padding-top:calc(14px + var(--st))}
+  .bolf{padding-bottom:calc(12px + var(--sb))}
+  .bolf .btn{flex:1;justify-content:center}
+  .bolf .sum{flex-basis:100%}
+  .bg2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bg2 .s1,.bg2 .s2{grid-column:span 1}.bg2 .s3,.bg2 .s4,.bg2 .s6{grid-column:1/-1}
+  .opt label{display:flex;flex-direction:column;gap:4px;flex:1}
+  #toast{top:auto}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -639,7 +698,7 @@ button.kpi:hover{border-color:#cbd5e1}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.07</div>
+    <div class="ver">v02.08</div>
   </aside>
 
   <div class="main">
@@ -679,7 +738,7 @@ button.kpi:hover{border-color:#cbd5e1}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.07';
+const VERSIONE = '02.08';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -758,7 +817,7 @@ const url = () => localStorage.getItem(K.url) || URL_DEFAULT;
 const pin = () => localStorage.getItem(K.pin) || '';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const isMob = () => window.innerWidth < 860;
-const vistaGriglia = () => UI.modo === 'tabella' || (UI.modo === 'auto' && !isMob());
+const vistaGriglia = () => !isMob() && UI.modo !== 'schede';
 const val = (r, k) => r[k] == null ? '' : String(r[k]).trim();
 const chiave = (r, k) => val(r, k) || VUOTE;
 const trova = id => righe.find(x => String(x.ID) === String(id));
@@ -1445,9 +1504,9 @@ function apriFiltriMobile(){
 /* =================================================================
    DETTAGLIO / NUOVA CONSEGNA
    ================================================================= */
-function apriDrawer(){ $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
+function apriDrawer(){ $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); document.body.classList.add('lock'); }
 function chiudiDrawer(){
-  $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on');
+  $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); document.body.classList.remove('lock');
   aperto = null; document.querySelectorAll('#g tr.aperta').forEach(t => t.classList.remove('aperta'));
 }
 function campo(nome, label, r, tipo, w2){
@@ -1790,7 +1849,15 @@ function renderBollettini(){
       <button class="btn pri" data-bok ${attive.length ? '' : 'disabled'}>${ic('print','s')}Conferma e stampa</button></div>
   </div></div>`;
   adattaTesti($('#bol-root .anteprima'));
+  scalaAnteprima();
+  document.body.classList.add('lock');
 }
+function scalaAnteprima(){
+  const a = $('#bol-root .anteprima'), box = $('#bol-root .bol-r'); if (!a || !box) return;
+  const k = Math.min(.62, (box.clientWidth - 32) / 793.4);
+  a.style.transform = `scale(${k})`; a.style.marginBottom = (560 * (k - 1)) + 'px'; a.style.marginRight = (793.4 * (k - 1)) + 'px';
+}
+window.addEventListener('resize', () => { if (BOL) scalaAnteprima(); });
 function bollettinoHtml(v, m){
   const f = (k, testo, cls) => { const [x, y, w, h, fs] = BF[k]; return `<div class="f ${cls || ''}" style="left:${x}pt;top:${y}pt;width:${w}pt;height:${h}pt;${fs ? `font-size:${fs}pt;` : ''}${h >= 16 && !cls ? `line-height:${h}pt;` : ''}">${esc(testo || '')}</div>`; };
   const x = k => { const [l, t] = BX[k]; return `<div class="f x" style="left:${l}pt;top:${t}pt;width:6.2pt;height:6.2pt">X</div>`; };
@@ -1824,7 +1891,7 @@ function stampaBollettini(){
   // misura e adatta i testi a schermo prima della stampa
   const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-10000px;top:0'; tmp.innerHTML = html; document.body.appendChild(tmp);
   adattaTesti(tmp); html = tmp.innerHTML; tmp.remove();
-  $('#bol-root').innerHTML = '';
+  $('#bol-root').innerHTML = ''; document.body.classList.remove('lock');
   stampa(html, B.formato === 'a4' ? 'size:A4 portrait;margin:0' : 'size:A5 landscape;margin:0');
   setTimeout(() => {
     const daSegnare = ids.filter(id => { const r = trova(id); return r && !chiuso(r); });
@@ -1833,7 +1900,7 @@ function stampaBollettini(){
 }
 document.addEventListener('click', e => {
   const root = e.target.closest('#bol-root'); if (!root || !BOL) return;
-  if (e.target.closest('[data-bx]') || e.target.classList.contains('bolw')) { $('#bol-root').innerHTML = ''; BOL = null; return; }
+  if (e.target.closest('[data-bx]') || e.target.classList.contains('bolw')) { $('#bol-root').innerHTML = ''; BOL = null; document.body.classList.remove('lock'); return; }
   if (e.target.closest('[data-msave]')) {
     root.querySelectorAll('[data-mk]').forEach(el => BOL.mitt[el.dataset.mk] = el.value.trim());
     BOL.mitt.confermato = true; scrivi(K_MITT, BOL.mitt); toast('Mittente salvato'); renderBollettini(); return;
@@ -2131,7 +2198,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!$('#pop').classList.contains('hidden')) { chiudiPop(); return; }
     if ($('#modal-root').innerHTML) { $('#modal-root').innerHTML = ''; return; }
-    if ($('#bol-root').innerHTML) { $('#bol-root').innerHTML = ''; BOL = null; return; }
+    if ($('#bol-root').innerHTML) { $('#bol-root').innerHTML = ''; BOL = null; document.body.classList.remove('lock'); return; }
     if ($('#drawer').classList.contains('on')) { chiudiDrawer(); return; }
     if (!inCampo && ac) { ac = null; evidenziaAc(); return; }
     if (!inCampo && selezionate.size) { selezionate.clear(); render(); }
