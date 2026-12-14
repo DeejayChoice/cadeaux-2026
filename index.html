@@ -18,9 +18,14 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.13
+  VERSIONE: 02.14
 
   CHANGELOG
+  02.14 — Nuovi stati e nuovi incaricati: voce "+ Aggiungi nuovo…" nei menu Stato e
+          Incaricato (riga in tabella, scheda di dettaglio, azioni in blocco). Il valore
+          viene applicato subito e resta nell'elenco (salvato sul dispositivo e preso
+          anche dalle consegne del foglio, così lo vedono i colleghi). Stati
+          personalizzati con colore grigio-blu proprio.
   02.13 — Consegne: i destinatari della stessa azienda sono raggruppati (tabella e
           schede) sotto un'intestazione con nome, numero di destinatari e fatte, con
           azioni "Segna tutte fatte", "Pronte", "Seleziona" e gruppo richiudibile.
@@ -280,6 +285,9 @@ body.colmove,body.colmove *{cursor:grabbing!important;user-select:none!important
 .pill.st-an{background:var(--an-bg);color:var(--an)}
 .pill.st-pc{background:#fcd34d;color:#78350f}
 .pill.st-ra{background:#cffafe;color:#155e75}
+.pill.st-x{background:#e2e8f0;color:#334155}
+.g tr.st-x td.c-sel{box-shadow:inset 3px 0 0 #64748b}
+.mc.st-x::before{background:#64748b}
 .g tr.st-ra td.c-sel{box-shadow:inset 3px 0 0 #0e7490}
 .mc.st-ra::before{background:#0e7490}
 .pill.st-ps{background:#93c5fd;color:#1e3a8a}
@@ -751,7 +759,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.13</div>
+    <div class="ver">v02.14</div>
   </aside>
 
   <div class="main">
@@ -791,7 +799,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.13';
+const VERSIONE = '02.14';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -886,7 +894,7 @@ function unisciStati(l){ const extra = (l || []).filter(x => !STATI_DEF.includes
 const inCoda = id => coda.some(o => String(o.id) === String(id));
 const cmp = (a, b) => String(a).localeCompare(String(b), 'it', { numeric:true, sensitivity:'base' });
 
-function stCls(s){ return { 'Ritira in azienda':'st-ra', 'Da consegnare':'st-dc', 'Pronto da consegnare':'st-pc', 'Pronto da spedire':'st-ps', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || 'st-dc'; }
+function stCls(s){ return { 'Ritira in azienda':'st-ra', 'Da consegnare':'st-dc', 'Pronto da consegnare':'st-pc', 'Pronto da spedire':'st-ps', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || (s ? 'st-x' : 'st-dc'); }
 const COL_AV = { MB:'#0f6b4f', LP:'#1d4ed8', ME:'#c2410c', TA:'#7c3aed' };
 function colAv(s){ if (COL_AV[s]) return COL_AV[s]; let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 42%)`; }
 const avatar = (s, px) => `<span class="av" style="background:${colAv(s)}${px ? `;width:${px}px;height:${px}px;font-size:${Math.round(px * .42)}px` : ''}">${esc(String(s).slice(0,3))}</span>`;
@@ -946,7 +954,7 @@ function chiediValore(titolo, campo, ok){
   root.querySelector('.mbg').onclick = e => { if (e.target.classList.contains('mbg')) chiudi(); };
   const fai = () => { const v = el.value.trim(); chiudi(); ok(v); };
   root.querySelector('[data-m="ok"]').onclick = fai;
-  el.addEventListener('keydown', e => { if (e.key === 'Enter') fai(); if (e.key === 'Escape') chiudi(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fai(); } if (e.key === 'Escape') chiudi(); });
 }
 
 function opzioni(lista, v, vuota){
@@ -1403,18 +1411,54 @@ function menu(anchor, voci, onPick){
     const f = p.querySelector('.mi'); if (f) f.focus();
   });
 }
+const K_EXTRA = 'cad26_extra';
+function listaCampo(k){
+  const base = k === 'Stato' ? (liste.Stato || STATI_DEF) : k === 'Incaricato' ? (liste.Incaricato || SIGLE) : (liste[k] || []);
+  const extra = (leggi(K_EXTRA, {})[k] || []);
+  const usati = righe.map(r => val(r, k)).filter(Boolean);
+  return [...new Set([...base, ...usati, ...extra])];
+}
+function normNuovo(k, t){
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  if (k === 'Incaricato') return t.toUpperCase().slice(0, 12);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function ricordaNuovo(k, v){ const e = leggi(K_EXTRA, {}); e[k] = [...new Set([...(e[k] || []), v])]; scrivi(K_EXTRA, e); }
+function chiediNuovo(k, ok){
+  const root = $('#modal-root');
+  const etich = k === 'Incaricato' ? 'Nuovo incaricato' : 'Nuovo stato';
+  root.innerHTML = `<div class="mbg"><div class="modal"><h3>${etich}</h3><p>${k === 'Incaricato' ? 'Sigla o nome (es. TA, GIULIA)' : 'Nome dello stato (es. Da richiamare)'}</p>
+    <input class="inp" id="mv" maxlength="${k === 'Incaricato' ? 12 : 40}" ${k === 'Incaricato' ? 'style="text-transform:uppercase"' : ''}>
+    <div class="mf"><button class="btn" data-m="no">Annulla</button><button class="btn pri" data-m="ok">Aggiungi</button></div></div></div>`;
+  const chiudi = () => root.innerHTML = '';
+  const el = root.querySelector('#mv'); el.focus();
+  const fai = () => {
+    const v = normNuovo(k, el.value);
+    if (!v) { el.focus(); return; }
+    const esiste = listaCampo(k).find(x => x.toLowerCase() === v.toLowerCase());
+    chiudi(); if (!esiste) ricordaNuovo(k, v); ok(esiste || v);
+  };
+  root.querySelector('[data-m="no"]').onclick = chiudi;
+  root.querySelector('.mbg').onclick = e => { if (e.target.classList.contains('mbg')) chiudi(); };
+  root.querySelector('[data-m="ok"]').onclick = fai;
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fai(); } if (e.key === 'Escape') chiudi(); });
+}
+const VOCE_NUOVA = k => ({ value:'__nuovo', label: k === 'Incaricato' ? 'Aggiungi nuovo incaricato…' : 'Aggiungi nuovo stato…', icon: ic('plus','s') });
 function vociCampo(k, v, perBlocco){
-  if (k === 'Stato') return (liste.Stato || STATI_DEF).map(s => ({ value:s, on: s === v, html:`<span class="pill ${stCls(s)}">${esc(s)}</span>` }));
+  if (k === 'Stato') return listaCampo('Stato').map(s => ({ value:s, on: s === v, html:`<span class="pill ${stCls(s)}">${esc(s)}</span>` })).concat(['-', VOCE_NUOVA(k)]);
   if (k === 'Incaricato') {
-    const l = [...new Set([...(liste.Incaricato || SIGLE), ...righe.map(r => val(r,'Incaricato')).filter(Boolean)])];
-    return l.map(s => ({ value:s, on: s === v, html:`${avatar(s)}<span>${esc(s)}${s === op() ? ' (tu)' : ''}</span>` }))
-      .concat(['-', { value:'', label: perBlocco ? 'Togli incaricato' : 'Nessuno', on: !v && !perBlocco, icon: ic('x','s') }]);
+    return listaCampo('Incaricato').map(s => ({ value:s, on: s === v, html:`${avatar(s)}<span>${esc(s)}${s === op() ? ' (tu)' : ''}</span>` }))
+      .concat(['-', VOCE_NUOVA(k), { value:'', label: perBlocco ? 'Togli incaricato' : 'Nessuno', on: !v && !perBlocco, icon: ic('x','s') }]);
   }
   return (liste[k] || []).map(s => ({ value:s, on: s === v, label:s }));
 }
 function apriMenuCampo(anchor, id, k){
   const r = trova(id); if (!r) return;
-  menu(anchor, vociCampo(k, val(r, k)), v => { if (String(v.value) !== val(r, k)) modifica(id, { [k]: v.value }); });
+  menu(anchor, vociCampo(k, val(r, k)), v => {
+    if (v.value === '__nuovo') { chiediNuovo(k, nv => { if (nv !== val(r, k)) modifica(id, { [k]: nv }); toast(`${k === 'Incaricato' ? 'Incaricato' : 'Stato'} "${nv}" aggiunto`); }); return; }
+    if (String(v.value) !== val(r, k)) modifica(id, { [k]: v.value });
+  });
 }
 
 /* ---------- filtro stile Excel ---------- */
@@ -1615,7 +1659,7 @@ function chiudiDrawer(){
 function campo(nome, label, r, tipo, w2){
   const v = r[nome] == null ? '' : r[nome];
   let input;
-  if (tipo === 'sel') input = `<select class="inp" data-f="${nome}">${opzioni(nome === 'Stato' ? (liste.Stato || STATI_DEF) : liste[nome], v)}</select>`;
+  if (tipo === 'sel') input = `<select class="inp" data-f="${nome}" data-prima="${esc(v)}">${opzioni(nome === 'Stato' || nome === 'Incaricato' ? listaCampo(nome) : liste[nome], v)}${nome === 'Stato' || nome === 'Incaricato' ? `<option value="__nuovo">+ Aggiungi nuovo…</option>` : ''}</select>`;
   else if (tipo === 'area') input = `<textarea class="inp" data-f="${nome}" rows="3">${esc(v)}</textarea>`;
   else input = `<input class="inp" data-f="${nome}" value="${esc(v)}" ${tipo === 'tel' ? 'type="tel" inputmode="tel"' : ''} ${tipo === 'num' ? 'inputmode="numeric"' : ''} ${tipo === 'dl' ? `list="dl-${nome}"` : ''}>`;
   return `<div class="fld ${w2 ? 'w2' : ''}"><label>${esc(label)}</label>${input}</div>`;
@@ -2263,7 +2307,9 @@ document.addEventListener('click', e => {
   if (bb) {
     const a = bb.dataset.b, n = selezionate.size;
     if (a === 'x') { selezionate.clear(); render(); }
-    else if (a === 'Incaricato' || a === 'Stato') menu(bb, vociCampo(a, null, true), x => conferma(`${ETICHETTA[a]}: ${x.value || 'nessuno'}`, `Applicare a ${n} ${n === 1 ? 'consegna' : 'consegne'}?`, () => applicaBlocco(a, x.value), 'Applica'));
+    else if (a === 'Incaricato' || a === 'Stato') menu(bb, vociCampo(a, null, true), x => x.value === '__nuovo'
+      ? chiediNuovo(a, nv => conferma(`${ETICHETTA[a]}: ${nv}`, `Applicare a ${n} ${n === 1 ? 'consegna' : 'consegne'}?`, () => applicaBlocco(a, nv), 'Applica'))
+      : conferma(`${ETICHETTA[a]}: ${x.value || 'nessuno'}`, `Applicare a ${n} ${n === 1 ? 'consegna' : 'consegne'}?`, () => applicaBlocco(a, x.value), 'Applica'));
     else if (a === 'Giro') chiediValore(`Imposta giro su ${n} consegne`, 'Giro', x => applicaBlocco('Giro', x));
     else if (a === 'fatte') conferma('Segna come fatte', `Segnare ${n} consegne come consegnate/spedite?`, () => { const k = modificaMolte([...selezionate], r => !chiuso(r) ? { Stato: statoFatto(r) } : null); toast(`${k} consegne segnate come fatte`); }, 'Segna fatte');
     else if (a === 'pronti') { const k = modificaMolte([...selezionate], r => PRONTO[r.Stato] ? { Stato: PRONTO[r.Stato] } : null); toast(k ? `${k} consegne segnate come pronte` : 'Nessuna delle selezionate può diventare "pronta"'); }
@@ -2333,6 +2379,17 @@ document.addEventListener('dblclick', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.matches('#drawer select[data-f]') && t.value === '__nuovo') {
+    const k = t.dataset.f, prima = t.dataset.prima || '';
+    t.value = prima;
+    chiediNuovo(k, nv => {
+      if (![...t.options].some(o => o.value === nv)) t.insertBefore(new Option(nv, nv), t.querySelector('option[value="__nuovo"]'));
+      t.value = nv; t.dataset.prima = nv;
+      toast(`${k === 'Incaricato' ? 'Incaricato' : 'Stato'} "${nv}" aggiunto: premi Salva per applicarlo`);
+    });
+    return;
+  }
+  if (t.matches('#drawer select[data-f]')) t.dataset.prima = t.value;
   if (t.matches('[data-sel]')) {
     const tr = t.closest('tr'), id = tr.dataset.id;
     t.checked ? selezionate.add(id) : selezionate.delete(id);
