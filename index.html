@@ -18,9 +18,13 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.11
+  VERSIONE: 02.12
 
   CHANGELOG
+  02.12 — Nuovo stato "Ritira in azienda" (colore proprio, scheda "Ritiro", fuori dai
+          giri, riquadro "Ritiro in azienda" nella pagina Giri, conteggio nel Riepilogo;
+          il cerchio "fatto" lo segna Consegnato). Giri: anche nei riquadri Spedizioni,
+          Da organizzare e Ritiro le completate sono nascoste (pulsante "Mostra completate").
   02.11 — Giri: le consegne completate sono nascoste (pulsante "Mostra completate"
           per rivederle; avanzamento e conteggi restano); ogni consegna ha le frecce
           su/giù — si spostano insieme solo quelle allo stesso indirizzo, non più
@@ -252,6 +256,9 @@ body.colmove,body.colmove *{cursor:grabbing!important;user-select:none!important
 .pill.st-ok{background:var(--ok-bg);color:var(--ok)}
 .pill.st-an{background:var(--an-bg);color:var(--an)}
 .pill.st-pc{background:#fcd34d;color:#78350f}
+.pill.st-ra{background:#cffafe;color:#155e75}
+.g tr.st-ra td.c-sel{box-shadow:inset 3px 0 0 #0e7490}
+.mc.st-ra::before{background:#0e7490}
 .pill.st-ps{background:#93c5fd;color:#1e3a8a}
 .prb{width:26px;height:26px;border-radius:7px;border:1.5px solid #cbd5e1;background:#fff;display:inline-grid;place-items:center;color:#94a3b8;padding:0;transition:all .15s;flex:none}
 .prb:hover{border-color:#d97706;color:#d97706}
@@ -404,7 +411,7 @@ body.bulkon #toast{bottom:calc(84px + var(--sb))}
 .stop.fatto .sn{background:var(--ok-bg);color:var(--ok)}
 
 /* ---------- riepilogo ---------- */
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 16px;box-shadow:var(--sh);text-align:left}
 button.kpi{font:inherit;cursor:pointer}
 button.kpi:hover{border-color:#cbd5e1}
@@ -719,7 +726,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.11</div>
+    <div class="ver">v02.12</div>
   </aside>
 
   <div class="main">
@@ -759,13 +766,13 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.11';
+const VERSIONE = '02.12';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
-const STATI_DEF = ['Da consegnare', 'Pronto da consegnare', 'Da spedire', 'Pronto da spedire', 'In evento', 'Consegnato', 'Spedito', 'Annullato'];
+const STATI_DEF = ['Da consegnare', 'Pronto da consegnare', 'Da spedire', 'Pronto da spedire', 'Ritira in azienda', 'In evento', 'Consegnato', 'Spedito', 'Annullato'];
 const PRONTO = { 'Da consegnare':'Pronto da consegnare', 'Da spedire':'Pronto da spedire' };
-const RANGO = { 'Pronto da consegnare':0, 'Pronto da spedire':1, 'Da consegnare':2, 'Da spedire':3, 'In evento':4, 'Consegnato':5, 'Spedito':6, 'Annullato':7 };
+const RANGO = { 'Pronto da consegnare':0, 'Pronto da spedire':1, 'Da consegnare':2, 'Da spedire':3, 'Ritira in azienda':4, 'In evento':5, 'Consegnato':6, 'Spedito':7, 'Annullato':8 };
 const rango = v => v in RANGO ? RANGO[v] : 50;
 const VUOTE = '(Vuote)';
 const K = { url:'cad26_url', pin:'cad26_pin', op:'cad26_op', cache:'cad26_cache', coda:'cad26_coda', ui:'cad26_ui2' };
@@ -802,6 +809,7 @@ const TABS = [
   ['attivi', 'Da fare', r => !chiuso(r) && r.Stato !== 'Annullato'],
   ['pronti', 'Pronti', r => isPronto(r)],
   ['Da consegnare', 'Da consegnare', r => r.Stato === 'Da consegnare' || r.Stato === 'Pronto da consegnare'],
+  ['Ritira in azienda', 'Ritiro', r => r.Stato === 'Ritira in azienda'],
   ['In evento', 'In evento', r => r.Stato === 'In evento'],
   ['Da spedire', 'Da spedire', r => r.Stato === 'Da spedire' || r.Stato === 'Pronto da spedire'],
   ['fatti', 'Completate', r => chiuso(r)],
@@ -848,12 +856,12 @@ const isPronto = r => r.Stato === 'Pronto da consegnare' || r.Stato === 'Pronto 
 const daConsegnare = r => r.Stato === 'Da consegnare' || r.Stato === 'Pronto da consegnare';
 const daSpedire = r => r.Modalita === 'Spedizione' || /spedi/i.test(r.Stato || '');
 // nei giri vanno solo le consegne a mano: niente "In evento", niente spedizioni, niente annullate
-const inGiro = r => !!val(r, 'Giro') && r.Stato !== 'Annullato' && r.Stato !== 'In evento' && !daSpedire(r);
+const inGiro = r => !!val(r, 'Giro') && r.Stato !== 'Annullato' && r.Stato !== 'In evento' && r.Stato !== 'Ritira in azienda' && !daSpedire(r);
 function unisciStati(l){ const extra = (l || []).filter(x => !STATI_DEF.includes(x)); return STATI_DEF.concat(extra); }
 const inCoda = id => coda.some(o => String(o.id) === String(id));
 const cmp = (a, b) => String(a).localeCompare(String(b), 'it', { numeric:true, sensitivity:'base' });
 
-function stCls(s){ return { 'Da consegnare':'st-dc', 'Pronto da consegnare':'st-pc', 'Pronto da spedire':'st-ps', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || 'st-dc'; }
+function stCls(s){ return { 'Ritira in azienda':'st-ra', 'Da consegnare':'st-dc', 'Pronto da consegnare':'st-pc', 'Pronto da spedire':'st-ps', 'Da spedire':'st-ds', 'In evento':'st-ev', 'Consegnato':'st-ok', 'Spedito':'st-ok', 'Annullato':'st-an' }[s] || 'st-dc'; }
 const COL_AV = { MB:'#0f6b4f', LP:'#1d4ed8', ME:'#c2410c', TA:'#7c3aed' };
 function colAv(s){ if (COL_AV[s]) return COL_AV[s]; let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 42%)`; }
 const avatar = (s, px) => `<span class="av" style="background:${colAv(s)}${px ? `;width:${px}px;height:${px}px;font-size:${Math.round(px * .42)}px` : ''}">${esc(String(s).slice(0,3))}</span>`;
@@ -1140,7 +1148,7 @@ function renderConsegne(){
   $('#tabs').innerHTML = TABS.map(t => `<button data-tab="${esc(t[0])}" class="${UI.tab === t[0] ? 'on' : ''}">${t[1]}<span>${base.filter(t[2]).length}</span></button>`).join('');
   $('#tb-r').innerHTML = (grid ? `
       <button class="btn ${UI.mie ? 'on' : ''}" id="btn-mie">${ic('user','s')}Le mie</button>
-      <button class="btn ${UI.ver ? 'on' : ''}" id="btn-ver">${ic('alert','s')}Da verificare</button>
+      <button class="btn ${UI.ver ? 'on' : ''}" id="btn-ver" title="Solo le consegne da verificare">${ic('alert','s')}Verifica</button>
       <button class="btn ${UI.group ? 'on' : ''}" id="btn-grp" title="Raggruppa le righe">${ic('layers','s')}${UI.group ? 'Per ' + esc((ETICHETTA[UI.group] || UI.group).toLowerCase()) : 'Raggruppa'}</button>` : '');
   $('#ph-r').innerHTML = (grid ? `
       <button class="btn" id="btn-bol" title="Bollettini di spedizione GLS (selezionate o tutte da spedire)">${ic('tag','s')}Bollettini</button>
@@ -1685,11 +1693,12 @@ function renderGiri(){
   if (UI.giriMiei) giri = giri.filter(x => x.tappe.some(r => val(r,'Incaricato') === op()));
   const daOrg = righe.filter(r => !val(r,'Giro') && r.Modalita !== 'Spedizione' && daConsegnare(r));
   const sped = righe.filter(r => daSpedire(r) && r.Stato !== 'Annullato');
+  const ritiri = righe.filter(r => r.Stato === 'Ritira in azienda');
   const card = (titolo, lettera, sotto, tappe, conPercorso, alt) => {
     // le tappe pronte hanno lo sfondo evidenziato
     const f = tappe.filter(chiuso).length;
     const gruppi = conPercorso && tappe.length ? gruppiGiro(tappe[0].Giro) : null;
-    const mostrate = conPercorso && !UI.giriFatte ? tappe.filter(r => !chiuso(r)) : tappe;
+    const mostrate = !UI.giriFatte ? tappe.filter(r => !chiuso(r)) : tappe;
     const aperte = tappe.filter(r => !chiuso(r) && val(r,'Indirizzo'));
     const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
     let pulsanti = '';
@@ -1704,7 +1713,7 @@ function renderGiri(){
       <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)}</span></div>${inc.map(i => avatar(i)).join('')}</div>
       <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length}</small></div>
       ${pulsanti ? `<div class="gacts">${pulsanti}</div>` : ''}
-      ${conPercorso && !mostrate.length ? `<div class="stop"><span class="sn" style="background:var(--ok-bg);color:var(--ok)">${ic('check','s')}</span><div class="si"><b style="font-weight:600">Tutte le tappe completate</b></div></div>` : ''}
+      ${tappe.length && !mostrate.length ? `<div class="stop"><span class="sn" style="background:var(--ok-bg);color:var(--ok)">${ic('check','s')}</span><div class="si"><b style="font-weight:600">Tutte le tappe completate</b></div></div>` : ''}
       ${mostrate.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)} ${spostaTappa.ultimi && spostaTappa.ultimi.has(String(r.ID)) ? 'mosso' : ''}" data-id="${esc(r.ID)}">
         ${conPercorso ? frecceTappa(r, gruppi) : ''}
         <span class="sn">${chiuso(r) ? ic('check','s') : esc(val(r,'Tappa') || '•')}</span>
@@ -1718,10 +1727,11 @@ function renderGiri(){
   const scrollPrima = p.scrollTop;
   p.innerHTML = `
     <div class="ph"><div><h1>Giri</h1><p>${giri.length} giri · ${fattiG}/${totG} tappe completate · il percorso parte dalla tua posizione e salta le tappe già fatte</p></div></div>
-    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi completate' : 'Mostra completate'} (${fattiG})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
+    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi completate' : 'Mostra completate'} (${fattiG + sped.filter(chiuso).length})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
     <div class="ggrid">
       ${giri.map(x => { const [l, ...resto] = x.g.split(' - '); const lt = l.trim(); return card('Giro ' + lt, esc(lt.charAt(0)), resto.join(' - ') || x.g, x.tappe, true); }).join('')}
       ${daOrg.length ? card('Da organizzare', ic('alert'), 'Consegne a mano senza giro: assegnalo dalla tabella', daOrg, false, true) : ''}
+      ${ritiri.length ? card('Ritiro in azienda', ic('pkg'), 'Passano a ritirare in sede', ritiri, false, true) : ''}
       ${sped.length ? card('Spedizioni', ic('truck'), 'Da spedire con corriere', sped, false, true) : ''}
     </div>
     ${!giri.length ? `<div class="vuoto">${ic('route')}<div>Nessun giro${UI.giriMiei ? ' assegnato a te' : ''}.</div></div>` : ''}`;
@@ -1785,6 +1795,7 @@ function renderRiepilogo(){
       ${kpi('Da consegnare', n('Da consegnare') + n('Pronto da consegnare'), `di cui ${n('Pronto da consegnare')} pronti`, 'var(--dc-dot)', 'Da consegnare')}
       ${kpi('In evento', n('In evento'), 'da dare durante gli eventi', 'var(--ev-dot)', 'In evento')}
       ${kpi('Da spedire', n('Da spedire') + n('Pronto da spedire'), `di cui ${n('Pronto da spedire')} pronti`, 'var(--ds-dot)', 'Da spedire')}
+      ${kpi('Ritiro in azienda', n('Ritira in azienda'), 'passano in sede', '#0e7490', 'Ritira in azienda')}
       ${kpi('Da verificare', daVer, 'righe con problemi aperti', 'var(--dc)', 'ver')}
     </div>
     <div class="card big-prog"><b class="num" style="font-size:20px">${pct}%</b><div class="bar"><i style="width:${pct}%"></i></div><span style="color:var(--ink2);font-size:13px">${tot - fatti} ancora da fare</span></div>
