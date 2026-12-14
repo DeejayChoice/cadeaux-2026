@@ -18,9 +18,12 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.14
+  VERSIONE: 02.15
 
   CHANGELOG
+  02.15 — Corretto: chiudendo il menu laterale l'intestazione della pagina (titolo,
+          ricerca, schede, filtri) spariva verso l'alto. Causa: lo stile dei pulsantini
+          delle intestazioni azienda (02.13) aveva lo stesso nome di quello del menu chiuso.
   02.14 — Nuovi stati e nuovi incaricati: voce "+ Aggiungi nuovo…" nei menu Stato e
           Incaricato (riga in tabella, scheda di dettaglio, azioni in blocco). Il valore
           viene applicato subito e resta nell'elenco (salvato sul dispositivo e preso
@@ -248,9 +251,9 @@ body.colmove,body.colmove *{cursor:grabbing!important;user-select:none!important
 .az-in .cnt{color:var(--ink2);font-size:12.5px}
 .tg{border:0;background:none;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;padding:0;color:var(--ink2);flex:none}
 .tg:hover{background:#e6eeea}
-.mini{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap}
-.mini:hover{border-color:var(--acc);color:var(--acc)}
-.mini.ok{border-color:#a7d7c3;color:var(--ok)}
+.mbtn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap}
+.mbtn:hover{border-color:var(--acc);color:var(--acc)}
+.mbtn.ok{border-color:#a7d7c3;color:var(--ok)}
 .g tr.membro td.c-az{padding-left:30px}
 .g tr.membro td.c-az .az{font-weight:500}
 .g tr.membro td.c-az::before{content:"";position:absolute;left:16px;top:0;bottom:0;border-left:2px solid #cfe3d9}
@@ -667,7 +670,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   .stop .done,.stop .prb{width:34px;height:34px}
   .stop .ib{width:36px;height:36px}
   .mv2{width:34px}.mv2 button{width:34px;height:22px}
-  .azh .mini{height:36px;padding:0 12px;font-size:13px}
+  .azh .mbtn{height:36px;padding:0 12px;font-size:13px}
   .azh .tg{width:34px;height:34px}
   .gacts .btn{height:40px}
   .bigdone,.bigpr{height:50px}
@@ -759,7 +762,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.14</div>
+    <div class="ver">v02.15</div>
   </aside>
 
   <div class="main">
@@ -799,7 +802,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.14';
+const VERSIONE = '02.15';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1230,9 +1233,9 @@ const azGruppo = r => { const k = azKey(r) + '|' + (UI.group ? chiaveGruppo(r) :
 function azBottoni(k, ids){
   const rr = ids.map(trova).filter(Boolean), f = rr.filter(chiuso).length;
   const pr = rr.some(r => PRONTO[r.Stato]), tutteSel = ids.every(id => selezionate.has(id));
-  return `<button class="mini" data-azsel="${esc(k)}">${ic('check','s')}${tutteSel ? 'Deseleziona' : 'Seleziona'}</button>` +
-    (pr ? `<button class="mini" data-azpr="${esc(k)}">${ic('pkg','s')}Pronte</button>` : '') +
-    (f < rr.length ? `<button class="mini ok" data-azdone="${esc(k)}">${ic('check','s')}Segna tutte fatte</button>` : '');
+  return `<button class="mbtn" data-azsel="${esc(k)}">${ic('check','s')}${tutteSel ? 'Deseleziona' : 'Seleziona'}</button>` +
+    (pr ? `<button class="mbtn" data-azpr="${esc(k)}">${ic('pkg','s')}Pronte</button>` : '') +
+    (f < rr.length ? `<button class="mbtn ok" data-azdone="${esc(k)}">${ic('check','s')}Segna tutte fatte</button>` : '');
 }
 
 /* ---------- griglia ---------- */
