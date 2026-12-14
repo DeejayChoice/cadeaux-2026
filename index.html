@@ -18,9 +18,14 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.10
+  VERSIONE: 02.11
 
   CHANGELOG
+  02.11 — Giri: le consegne completate sono nascoste (pulsante "Mostra completate"
+          per rivederle; avanzamento e conteggi restano); ogni consegna ha le frecce
+          su/giù — si spostano insieme solo quelle allo stesso indirizzo, non più
+          quelle con lo stesso numero di tappa; la rinumerazione e la stampa del giro
+          riguardano solo le tappe ancora da fare.
   02.10 — Giri: frecce su/giù su ogni tappa per cambiare l'ordine delle consegne;
           le tappe del giro vengono rinumerate (1, 2, 3…) e salvate nel foglio; le
           consegne allo stesso numero di tappa (stesso indirizzo) si spostano insieme.
@@ -714,7 +719,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.10</div>
+    <div class="ver">v02.11</div>
   </aside>
 
   <div class="main">
@@ -754,7 +759,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.10';
+const VERSIONE = '02.11';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1684,6 +1689,7 @@ function renderGiri(){
     // le tappe pronte hanno lo sfondo evidenziato
     const f = tappe.filter(chiuso).length;
     const gruppi = conPercorso && tappe.length ? gruppiGiro(tappe[0].Giro) : null;
+    const mostrate = conPercorso && !UI.giriFatte ? tappe.filter(r => !chiuso(r)) : tappe;
     const aperte = tappe.filter(r => !chiuso(r) && val(r,'Indirizzo'));
     const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
     let pulsanti = '';
@@ -1698,7 +1704,8 @@ function renderGiri(){
       <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)}</span></div>${inc.map(i => avatar(i)).join('')}</div>
       <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length}</small></div>
       ${pulsanti ? `<div class="gacts">${pulsanti}</div>` : ''}
-      ${tappe.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)} ${spostaTappa.ultimi && spostaTappa.ultimi.has(String(r.ID)) ? 'mosso' : ''}" data-id="${esc(r.ID)}">
+      ${conPercorso && !mostrate.length ? `<div class="stop"><span class="sn" style="background:var(--ok-bg);color:var(--ok)">${ic('check','s')}</span><div class="si"><b style="font-weight:600">Tutte le tappe completate</b></div></div>` : ''}
+      ${mostrate.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)} ${spostaTappa.ultimi && spostaTappa.ultimi.has(String(r.ID)) ? 'mosso' : ''}" data-id="${esc(r.ID)}">
         ${conPercorso ? frecceTappa(r, gruppi) : ''}
         <span class="sn">${chiuso(r) ? ic('check','s') : esc(val(r,'Tappa') || '•')}</span>
         <div class="si"><button data-open>${esc(r.Azienda)}</button><span>${esc(val(r,'Localita') || 'Località mancante')}${val(r,'Indirizzo') ? '' : ' · senza indirizzo'} · ${esc(r.Stato)}</span></div>
@@ -1711,7 +1718,7 @@ function renderGiri(){
   const scrollPrima = p.scrollTop;
   p.innerHTML = `
     <div class="ph"><div><h1>Giri</h1><p>${giri.length} giri · ${fattiG}/${totG} tappe completate · il percorso parte dalla tua posizione e salta le tappe già fatte</p></div></div>
-    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
+    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi completate' : 'Mostra completate'} (${fattiG})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
     <div class="ggrid">
       ${giri.map(x => { const [l, ...resto] = x.g.split(' - '); const lt = l.trim(); return card('Giro ' + lt, esc(lt.charAt(0)), resto.join(' - ') || x.g, x.tappe, true); }).join('')}
       ${daOrg.length ? card('Da organizzare', ic('alert'), 'Consegne a mano senza giro: assegnalo dalla tabella', daOrg, false, true) : ''}
@@ -1723,15 +1730,18 @@ function renderGiri(){
 
 /* ---------- ordine delle tappe ---------- */
 // raggruppa le consegne del giro per numero di tappa (stesso numero = stessa fermata)
+const chiaveInd = r => val(r,'Indirizzo') ? norm(val(r,'Indirizzo') + '|' + val(r,'Localita')).replace(/[^a-z0-9|]/g, '') : 'x' + r.ID;
+const tappeVisibili = g => tappeGiro(g).filter(r => UI.giriFatte || !chiuso(r));
 function gruppiGiro(g){
   const gr = [];
-  tappeGiro(g).forEach(r => {
-    const n = Number(r.Tappa), k = (r.Tappa === '' || r.Tappa == null || isNaN(n)) ? 'x' + r.ID : 'n' + n;
+  tappeVisibili(g).forEach(r => {
+    const k = chiaveInd(r);       // stesso indirizzo = stessa fermata
     const ult = gr[gr.length - 1];
     if (ult && ult.k === k) ult.rows.push(r); else gr.push({ k, rows: [r] });
   });
   return gr;
 }
+
 function frecceTappa(r, gruppi){
   const i = gruppi.findIndex(g => g.rows.some(x => String(x.ID) === String(r.ID)));
   if (i < 0) return '';
@@ -2063,7 +2073,7 @@ function tappeGiro(g){
   return righe.filter(r => r.Giro === g && inGiro(r)).sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda));
 }
 function paginaGiro(g){
-  const tappe = tappeGiro(g);
+  const tappe = tappeVisibili(g);
   const [l, ...resto] = g.split(' - ');
   const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
   return paginaStampa('Giro ' + l.trim() + (resto.length ? ' · ' + resto.join(' - ') : ''), inc.length ? 'Incaricato: ' + inc.join(', ') : 'Incaricato: ____________', tappe, '');
@@ -2140,9 +2150,9 @@ document.addEventListener('click', e => {
     return;
   }
   if (t.closest('#btn-print')) { stampaConsegne(selezionate.size ? righe.filter(r => selezionate.has(String(r.ID))).sort(ordina) : visibili(), selezionate.size ? `${selezionate.size} consegne selezionate` : ''); return; }
-  const sg = t.closest('[data-stampa-giro]'); if (sg) { stampa(paginaGiro(sg.dataset.stampaGiro)); return; }
+  const sg = t.closest('[data-stampa-giro]'); if (sg) { if (!tappeVisibili(sg.dataset.stampaGiro).length) { toast('Nessuna tappa da fare in questo giro'); return; } stampa(paginaGiro(sg.dataset.stampaGiro)); return; }
   if (t.closest('#btn-stampa-giri')) {
-    let nomi = [...new Set(righe.filter(inGiro).map(r => r.Giro))].sort(cmp);
+    let nomi = [...new Set(righe.filter(inGiro).map(r => r.Giro))].sort(cmp).filter(g => tappeVisibili(g).length);
     if (UI.giriMiei) nomi = nomi.filter(g => tappeGiro(g).some(r => val(r,'Incaricato') === op()));
     if (!nomi.length) { toast('Nessun giro da stampare'); return; }
     stampa(nomi.map(paginaGiro).join('')); return;
@@ -2181,6 +2191,7 @@ document.addEventListener('click', e => {
   }
 
   // giri / riepilogo
+  if (t.closest('#btn-giri-fatte')) { UI.giriFatte = !UI.giriFatte; salvaUI(); render(); return; }
   if (t.closest('#btn-giri-miei')) { UI.giriMiei = !UI.giriMiei; salvaUI(); render(); return; }
   const kp = t.closest('[data-kpi]');
   if (kp) { pulisciFiltri(); if (kp.dataset.kpi === 'ver') { UI.ver = true; UI.tab = 'tutti'; } else UI.tab = kp.dataset.kpi; vai('consegne'); return; }
