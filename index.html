@@ -18,9 +18,12 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.09
+  VERSIONE: 02.10
 
   CHANGELOG
+  02.10 — Giri: frecce su/giù su ogni tappa per cambiare l'ordine delle consegne;
+          le tappe del giro vengono rinumerate (1, 2, 3…) e salvate nel foglio; le
+          consegne allo stesso numero di tappa (stesso indirizzo) si spostano insieme.
   02.09 — Giri: escluse le consegne "In evento" e quelle da spedire/spedite (anche se
           hanno ancora un giro assegnato): non compaiono nelle tappe, nei conteggi, nei
           percorsi Maps né nelle stampe dei giri. Le spedizioni restano nella scheda
@@ -380,6 +383,13 @@ body.bulkon #toast{bottom:calc(84px + var(--sb))}
 .gacts{display:flex;gap:6px;padding:0 14px 12px;flex-wrap:wrap}
 .gacts .btn{height:32px;font-size:12.5px;padding:0 10px}
 .stop{display:flex;align-items:center;gap:11px;padding:9px 14px;border-top:1px solid var(--line2)}
+.mv2{display:flex;flex-direction:column;gap:2px;flex:none;width:26px}
+.mv2 button{width:26px;height:19px;border:1px solid var(--line);border-radius:6px;background:#fff;display:grid;place-items:center;padding:0;color:var(--ink2)}
+.mv2 button:not(:disabled):hover{border-color:var(--acc);color:var(--acc)}
+.mv2 button:disabled{opacity:.25;cursor:default}
+.mv2 button svg{width:13px;height:13px;stroke-width:2.5}
+.stop.mosso{animation:mosso 1.1s ease}
+@keyframes mosso{0%{background:#d9efe5}100%{background:inherit}}
 .stop .sn{width:24px;height:24px;border-radius:50%;background:#f1f5f9;color:var(--ink2);font-size:11.5px;font-weight:700;display:grid;place-items:center;flex:none}
 .stop .si{flex:1;min-width:0}
 .stop .si button{border:0;background:none;padding:0;font-weight:600;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
@@ -613,6 +623,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   .stop{padding:11px 14px}
   .stop .done,.stop .prb{width:34px;height:34px}
   .stop .ib{width:36px;height:36px}
+  .mv2{width:34px}.mv2 button{width:34px;height:22px}
   .gacts .btn{height:40px}
   .bigdone,.bigpr{height:50px}
   .tbl{font-size:12.5px}.tbl td,.tbl th{padding:7px 4px}
@@ -669,6 +680,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-chup" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
 </svg>
 
@@ -702,7 +714,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.09</div>
+    <div class="ver">v02.10</div>
   </aside>
 
   <div class="main">
@@ -742,7 +754,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.09';
+const VERSIONE = '02.10';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1671,6 +1683,7 @@ function renderGiri(){
   const card = (titolo, lettera, sotto, tappe, conPercorso, alt) => {
     // le tappe pronte hanno lo sfondo evidenziato
     const f = tappe.filter(chiuso).length;
+    const gruppi = conPercorso && tappe.length ? gruppiGiro(tappe[0].Giro) : null;
     const aperte = tappe.filter(r => !chiuso(r) && val(r,'Indirizzo'));
     const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
     let pulsanti = '';
@@ -1685,7 +1698,8 @@ function renderGiri(){
       <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)}</span></div>${inc.map(i => avatar(i)).join('')}</div>
       <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length}</small></div>
       ${pulsanti ? `<div class="gacts">${pulsanti}</div>` : ''}
-      ${tappe.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)}" data-id="${esc(r.ID)}">
+      ${tappe.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)} ${spostaTappa.ultimi && spostaTappa.ultimi.has(String(r.ID)) ? 'mosso' : ''}" data-id="${esc(r.ID)}">
+        ${conPercorso ? frecceTappa(r, gruppi) : ''}
         <span class="sn">${chiuso(r) ? ic('check','s') : esc(val(r,'Tappa') || '•')}</span>
         <div class="si"><button data-open>${esc(r.Azienda)}</button><span>${esc(val(r,'Localita') || 'Località mancante')}${val(r,'Indirizzo') ? '' : ' · senza indirizzo'} · ${esc(r.Stato)}</span></div>
         <a class="ib ${linkTel(r) ? '' : 'dis'}" href="${linkTel(r) || '#'}" title="Chiama">${ic('phone','s')}</a>
@@ -1694,6 +1708,7 @@ function renderGiri(){
     </div>`;
   };
   const totG = giri.reduce((t, x) => t + x.tappe.length, 0), fattiG = giri.reduce((t, x) => t + x.tappe.filter(chiuso).length, 0);
+  const scrollPrima = p.scrollTop;
   p.innerHTML = `
     <div class="ph"><div><h1>Giri</h1><p>${giri.length} giri · ${fattiG}/${totG} tappe completate · il percorso parte dalla tua posizione e salta le tappe già fatte</p></div></div>
     <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
@@ -1703,6 +1718,36 @@ function renderGiri(){
       ${sped.length ? card('Spedizioni', ic('truck'), 'Da spedire con corriere', sped, false, true) : ''}
     </div>
     ${!giri.length ? `<div class="vuoto">${ic('route')}<div>Nessun giro${UI.giriMiei ? ' assegnato a te' : ''}.</div></div>` : ''}`;
+  p.scrollTop = scrollPrima;
+}
+
+/* ---------- ordine delle tappe ---------- */
+// raggruppa le consegne del giro per numero di tappa (stesso numero = stessa fermata)
+function gruppiGiro(g){
+  const gr = [];
+  tappeGiro(g).forEach(r => {
+    const n = Number(r.Tappa), k = (r.Tappa === '' || r.Tappa == null || isNaN(n)) ? 'x' + r.ID : 'n' + n;
+    const ult = gr[gr.length - 1];
+    if (ult && ult.k === k) ult.rows.push(r); else gr.push({ k, rows: [r] });
+  });
+  return gr;
+}
+function frecceTappa(r, gruppi){
+  const i = gruppi.findIndex(g => g.rows.some(x => String(x.ID) === String(r.ID)));
+  if (i < 0) return '';
+  if (String(gruppi[i].rows[0].ID) !== String(r.ID)) return '<span class="mv2 vuoto2"></span>';   // frecce solo sulla prima riga della fermata
+  const giro = esc(r.Giro);
+  return `<span class="mv2"><button data-mv="-1" data-giro="${giro}" data-gi="${i}" ${i === 0 ? 'disabled' : ''} title="Sposta su">${ic('chup','s')}</button><button data-mv="1" data-giro="${giro}" data-gi="${i}" ${i === gruppi.length - 1 ? 'disabled' : ''} title="Sposta giù">${ic('down','s')}</button></span>`;
+}
+function spostaTappa(giro, i, dir){
+  const gr = gruppiGiro(giro), j = i + dir;
+  if (j < 0 || j >= gr.length) return;
+  [gr[i], gr[j]] = [gr[j], gr[i]];
+  const nuove = {};
+  gr.forEach((g, n) => g.rows.forEach(r => { nuove[String(r.ID)] = n + 1; }));
+  spostaTappa.ultimi = new Set(gr[j].rows.map(r => String(r.ID)));
+  clearTimeout(spostaTappa.t); spostaTappa.t = setTimeout(() => { spostaTappa.ultimi = null; document.querySelectorAll('.stop.mosso').forEach(x => x.classList.remove('mosso')); }, 1200);
+  modificaMolte(Object.keys(nuove), r => String(r.Tappa) !== String(nuove[String(r.ID)]) ? { Tappa: nuove[String(r.ID)] } : null);
 }
 
 /* =================================================================
@@ -2149,6 +2194,8 @@ document.addEventListener('click', e => {
     vai('consegne'); return;
   }
 
+  const mv = t.closest('[data-mv]');
+  if (mv) { if (!mv.disabled) spostaTappa(mv.dataset.giro, +mv.dataset.gi, +mv.dataset.mv); return; }
   // elementi di una consegna (griglia, schede, giri)
   const holder = t.closest('[data-id]');
   if (holder && !t.closest('#drawer')) {
