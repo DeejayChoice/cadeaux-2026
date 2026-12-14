@@ -18,9 +18,14 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.12
+  VERSIONE: 02.13
 
   CHANGELOG
+  02.13 — Consegne: i destinatari della stessa azienda sono raggruppati (tabella e
+          schede) sotto un'intestazione con nome, numero di destinatari e fatte, con
+          azioni "Segna tutte fatte", "Pronte", "Seleziona" e gruppo richiudibile.
+          Attivabile/disattivabile da Raggruppa → "Unisci stessa azienda" (telefono: Filtri).
+          Anche la stampa dell'elenco tiene vicine le consegne della stessa azienda.
   02.12 — Nuovo stato "Ritira in azienda" (colore proprio, scheda "Ritiro", fuori dai
           giri, riquadro "Ritiro in azienda" nella pagina Giri, conteggio nel Riepilogo;
           il cerchio "fatto" lo segna Consegnato). Giri: anche nei riquadri Spedizioni,
@@ -232,6 +237,24 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 body.colmove,body.colmove *{cursor:grabbing!important;user-select:none!important}
 .colind{position:fixed;width:3px;background:var(--acc);border-radius:2px;z-index:92;pointer-events:none;box-shadow:0 0 0 3px var(--acc-ring)}
 .colghost{position:fixed;pointer-events:none;z-index:93;background:#fff;border:1.5px solid var(--acc);color:var(--acc);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:var(--sh2);white-space:nowrap}
+.g tr.azgrp td{background:#f4f8f6;height:40px;border-bottom:1px solid #dfeae4;color:var(--ink)}
+.az-in{position:sticky;left:0;display:inline-flex;align-items:center;gap:10px;padding-left:4px}
+.az-in b{font-weight:700;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.az-in .cnt{color:var(--ink2);font-size:12.5px}
+.tg{border:0;background:none;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;padding:0;color:var(--ink2);flex:none}
+.tg:hover{background:#e6eeea}
+.mini{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap}
+.mini:hover{border-color:var(--acc);color:var(--acc)}
+.mini.ok{border-color:#a7d7c3;color:var(--ok)}
+.g tr.membro td.c-az{padding-left:30px}
+.g tr.membro td.c-az .az{font-weight:500}
+.g tr.membro td.c-az::before{content:"";position:absolute;left:16px;top:0;bottom:0;border-left:2px solid #cfe3d9}
+.azh{display:flex;gap:10px;align-items:center;background:#eef6f2;border:1px solid #d4e8de;border-radius:12px;padding:10px 10px 10px 8px;margin-top:6px;flex-wrap:wrap}
+.azh .t{flex:1;min-width:0}
+.azh .t b{display:block;font-size:14.5px}
+.azh .t span{font-size:12.5px;color:var(--ink2)}
+.azh .ab{display:flex;gap:6px;flex-wrap:wrap}
+.mc.membro{margin-left:14px}
 .g tr.grp td{background:#f9fafb;height:38px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)}
 .grp-in{position:sticky;left:0;display:inline-flex;align-items:center;gap:10px;padding-left:4px}
 .grp-in button{border:0;background:none;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;padding:0;color:var(--ink2)}
@@ -636,6 +659,8 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   .stop .done,.stop .prb{width:34px;height:34px}
   .stop .ib{width:36px;height:36px}
   .mv2{width:34px}.mv2 button{width:34px;height:22px}
+  .azh .mini{height:36px;padding:0 12px;font-size:13px}
+  .azh .tg{width:34px;height:34px}
   .gacts .btn{height:40px}
   .bigdone,.bigpr{height:50px}
   .tbl{font-size:12.5px}.tbl td,.tbl th{padding:7px 4px}
@@ -726,7 +751,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.12</div>
+    <div class="ver">v02.13</div>
   </aside>
 
   <div class="main">
@@ -766,7 +791,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.12';
+const VERSIONE = '02.13';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -822,7 +847,7 @@ const TABS = [
 let righe = [], liste = {}, magazzino = [];
 let coda = leggi(K.coda, []);
 const UI = Object.assign({ view:'consegne', tab:'attivi', CF:{}, sort:null, group:'', mie:false, ver:false,
-  nascoste: COLS.filter(c => c.hide).map(c => c.k), larg:{}, modo:'auto', chiusi:[], giriMiei:false }, leggi(K.ui, {}));
+  nascoste: COLS.filter(c => c.hide).map(c => c.k), larg:{}, modo:'auto', chiusi:[], giriMiei:false, unisci:true, chiusiAz:[] }, leggi(K.ui, {}));
 let q = '';
 let editing = null;            // { id, k } cella in modifica
 let ac = null;                 // { id, k } cella attiva
@@ -1176,6 +1201,32 @@ function chipsFiltri(){
   return out.join('');
 }
 
+/* ---------- stessa azienda ---------- */
+const azKey = r => norm(r.Azienda).replace(/[^a-z0-9]/g, '');
+let azMembri = {};          // chiave gruppo azienda -> [ID]
+// mette uno sotto l'altro i destinatari della stessa azienda (nello stesso raggruppamento)
+function raggruppaAziende(lista){
+  azMembri = {};
+  if (!UI.unisci) return lista;
+  const out = [], usati = new Set();
+  lista.forEach(r => {
+    if (usati.has(r)) return;
+    const k = azKey(r), g = UI.group ? chiaveGruppo(r) : '';
+    const m = lista.filter(x => !usati.has(x) && azKey(x) === k && (!UI.group || chiaveGruppo(x) === g));
+    m.forEach(x => usati.add(x)); out.push(...m);
+    if (m.length > 1) azMembri[k + '|' + g] = m.map(x => String(x.ID));
+  });
+  return out;
+}
+const azGruppo = r => { const k = azKey(r) + '|' + (UI.group ? chiaveGruppo(r) : ''); return azMembri[k] ? k : null; };
+function azBottoni(k, ids){
+  const rr = ids.map(trova).filter(Boolean), f = rr.filter(chiuso).length;
+  const pr = rr.some(r => PRONTO[r.Stato]), tutteSel = ids.every(id => selezionate.has(id));
+  return `<button class="mini" data-azsel="${esc(k)}">${ic('check','s')}${tutteSel ? 'Deseleziona' : 'Seleziona'}</button>` +
+    (pr ? `<button class="mini" data-azpr="${esc(k)}">${ic('pkg','s')}Pronte</button>` : '') +
+    (f < rr.length ? `<button class="mini ok" data-azdone="${esc(k)}">${ic('check','s')}Segna tutte fatte</button>` : '');
+}
+
 /* ---------- griglia ---------- */
 function colOrdinate(){
   const ord = UI.ordine || [];
@@ -1198,8 +1249,9 @@ function renderGriglia(vis){
   h += `<th class="c-act"></th></tr></thead><tbody>`;
   const ncol = cols.length + 4;
   let gPrec = null, gCount = {};
-  const lista = UI.group ? vis.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : vis;
+  const lista = raggruppaAziende(UI.group ? vis.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : vis);
   if (UI.group) lista.forEach(r => { const g = chiaveGruppo(r); gCount[g] = gCount[g] || [0, 0]; gCount[g][0]++; if (chiuso(r)) gCount[g][1]++; });
+  let azPrec = null;
   lista.forEach(r => {
     if (UI.group) {
       const g = chiaveGruppo(r);
@@ -1210,7 +1262,16 @@ function renderGriglia(vis){
       }
       if (UI.chiusi.includes(g)) return;
     }
-    h += rigaHtml(r, cols);
+    const ka = azGruppo(r);
+    if (ka) {
+      const ids = azMembri[ka], chiusoA = UI.chiusiAz.includes(ka);
+      if (ka !== azPrec) {
+        const f = ids.map(trova).filter(r2 => r2 && chiuso(r2)).length;
+        h += `<tr class="azgrp"><td colspan="${ncol}"><span class="az-in"><button class="tg" data-azt="${esc(ka)}" title="${chiusoA ? 'Apri' : 'Chiudi'}">${ic(chiusoA ? 'right' : 'down', 's')}</button><b>${esc(r.Azienda)}</b><span class="cnt">${ids.length} destinatari · ${f} fatte</span>${azBottoni(ka, ids)}</span></td></tr>`;
+        azPrec = ka;
+      }
+      if (!chiusoA) h += rigaHtml(r, cols, true);
+    } else { azPrec = null; h += rigaHtml(r, cols); }
   });
   h += `</tbody>`;
   const gw = $('#gw'), g = $('#g');
@@ -1228,9 +1289,9 @@ function renderGriglia(vis){
   if (ac) evidenziaAc();
 }
 
-function rigaHtml(r, cols){
+function rigaHtml(r, cols, membro){
   const id = String(r.ID), fatto = chiuso(r);
-  let h = `<tr data-id="${esc(id)}" class="${stCls(r.Stato)}${selezionate.has(id) ? ' sel' : ''}${inCoda(r.ID) ? ' pend' : ''}">
+  let h = `<tr data-id="${esc(id)}" class="${stCls(r.Stato)}${selezionate.has(id) ? ' sel' : ''}${inCoda(r.ID) ? ' pend' : ''}${membro ? ' membro' : ''}">
     <td class="c-sel"><input type="checkbox" class="cbx" data-sel ${selezionate.has(id) ? 'checked' : ''}></td>
     <td class="c-done"><button class="done ${fatto ? 'on' : ''}" data-done title="${fatto ? 'Annulla' : 'Segna come ' + statoFatto(r).toLowerCase()}">${ic('check')}</button></td>
     <td class="c-pr">${prontoBtn(r)}</td>`;
@@ -1477,16 +1538,25 @@ function spostaColonna(e, th){
 function renderSchede(vis){
   const box = $('#cards');
   if (!vis.length) { box.innerHTML = `<div class="vuoto">${ic('search')}<div>Nessuna consegna con questi filtri.</div><button class="linkbtn" data-pulisci>Pulisci filtri</button></div>`; return; }
-  let h = '', gPrec = null;
-  const lista = UI.group ? vis.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : vis;
+  let h = '', gPrec = null, azPrec = null;
+  const lista = raggruppaAziende(UI.group ? vis.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : vis);
   lista.forEach(r => {
     if (UI.group) { const g = chiaveGruppo(r); if (g !== gPrec) { h += `<div class="mgrp"><span>${esc(g)}</span><span>${lista.filter(x => chiaveGruppo(x) === g).length}</span></div>`; gPrec = g; } }
+    const ka = azGruppo(r);
+    if (ka && ka !== azPrec) {
+      const ids = azMembri[ka], chiusoA = UI.chiusiAz.includes(ka), f = ids.map(trova).filter(r2 => r2 && chiuso(r2)).length;
+      h += `<div class="azh"><button class="tg" data-azt="${esc(ka)}">${ic(chiusoA ? 'right' : 'down', 's')}</button><div class="t"><b>${esc(r.Azienda)}</b><span>${ids.length} destinatari · ${f} fatte</span></div><div class="ab">${azBottoni(ka, ids)}</div></div>`;
+    }
+    azPrec = ka;
+    if (ka && UI.chiusiAz.includes(ka)) return;
     const fatto = chiuso(r), cg = codiceGiro(r), tel = linkTel(r), wa = linkWa(r), nav = linkNaviga(r);
     const ind = val(r,'Indirizzo');
-    h += `<div class="mc ${stCls(r.Stato)}" data-id="${esc(r.ID)}">
+    h += `<div class="mc ${stCls(r.Stato)}${ka ? ' membro' : ''}" data-id="${esc(r.ID)}">
       <div class="mc-top">
         <div class="mc-n ${cg ? '' : 'v'}">${esc(cg || '—')}</div>
-        <div class="mc-m"><button class="mc-az" data-open>${esc(r.Azienda)}</button><div class="mc-ref">${esc(val(r,'Referente') || '—')}${val(r,'Cadeau') ? ' · ' + esc(r.Cadeau) : ''}</div></div>
+        <div class="mc-m">${ka && val(r,'Referente')
+          ? `<button class="mc-az" data-open>${esc(r.Referente)}</button><div class="mc-ref">${val(r,'Cadeau') ? esc(r.Cadeau) : '—'}</div>`
+          : `<button class="mc-az" data-open>${esc(r.Azienda)}</button><div class="mc-ref">${esc(val(r,'Referente') || '—')}${val(r,'Cadeau') ? ' · ' + esc(r.Cadeau) : ''}</div>`}</div>
         ${prontoBtn(r, true)}<button class="done ${fatto ? 'on' : ''}" data-done style="width:30px;height:30px">${ic('check')}</button>
       </div>
       <div class="mc-addr ${ind ? '' : 'm'}">${ic('pin','s')}<span>${ind ? esc(ind) + (val(r,'Localita') ? ', ' + esc(r.Localita) : '') : 'Indirizzo mancante' + (val(r,'Localita') ? ' · ' + esc(r.Localita) : '')}</span></div>
@@ -1512,7 +1582,8 @@ function apriFiltriMobile(){
       <div class="fsec"><h4>Ordina per</h4><div class="fchips">${[['','Giro e tappa'],['Stato','Pronti per primi'],['Azienda','Azienda'],['Localita','Località'],['Zona','Zona'],['Incaricato','Incaricato']].map(([k, l]) => `<button data-ord="${k}" class="${(UI.sort ? UI.sort.k : '') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="fsec"><h4>Raggruppa per</h4><div class="fchips">${[['','Nessuno'],['Giro','Giro'],['Zona','Zona'],['Incaricato','Incaricato'],['Localita','Località']].map(([k, l]) => `<button data-grpm="${k}" class="${UI.group === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="tgl"><span>Solo le mie consegne</span><input type="checkbox" class="sw" data-sw="mie" ${UI.mie ? 'checked' : ''}></div>
-      <div class="tgl" style="margin-bottom:14px"><span>Solo da verificare</span><input type="checkbox" class="sw" data-sw="ver" ${UI.ver ? 'checked' : ''}></div>
+      <div class="tgl"><span>Solo da verificare</span><input type="checkbox" class="sw" data-sw="ver" ${UI.ver ? 'checked' : ''}></div>
+      <div class="tgl" style="margin-bottom:14px"><span>Unisci stessa azienda</span><input type="checkbox" class="sw" data-sw="unisci" ${UI.unisci ? 'checked' : ''}></div>
       ${FILTRI_MOBILE.map(sezione).join('')}
     </div>
     <div class="df"><button class="btn" data-pulisci>Pulisci</button><button class="btn pri" data-chiudi style="flex:1;justify-content:center">Mostra risultati</button></div>`;
@@ -2076,7 +2147,7 @@ function descrizioneFiltri(){
 function stampaConsegne(lista, sotto){
   if (!lista.length) { toast('Niente da stampare'); return; }
   const gruppo = UI.group || '';
-  const lst = gruppo ? lista.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : lista;
+  const lst = raggruppaAziende(gruppo ? lista.slice().sort((a, b) => ordinaGruppi(a, b) || ordina(a, b)) : lista);
   stampa(paginaStampa('Elenco consegne', sotto || descrizioneFiltri(), lst, gruppo));
 }
 function tappeGiro(g){
@@ -2171,7 +2242,8 @@ document.addEventListener('click', e => {
   if (t.closest('#btn-grp')) {
     const b = t.closest('#btn-grp');
     menu(b, [{ h:'Raggruppa per' }, ...[['','Nessun raggruppamento'],['Giro','Giro'],['Zona','Zona'],['Incaricato','Incaricato'],['Localita','Località'],['Cadeau','Cadeau'],['Stato','Stato'],['Categoria','Categoria']]
-      .map(([k, l]) => ({ value:k, label:l, on: UI.group === k }))], x => { UI.group = x.value; UI.chiusi = []; salvaUI(); render(); });
+      .map(([k, l]) => ({ value:k, label:l, on: UI.group === k })), '-', { value:'__unisci', label:'Unisci stessa azienda', on: !!UI.unisci, icon: ic('layers','s') }],
+      x => { if (x.value === '__unisci') { UI.unisci = !UI.unisci; UI.chiusiAz = []; salvaUI(); render(); return; } UI.group = x.value; UI.chiusi = []; salvaUI(); render(); });
     return;
   }
   if (t.closest('#btn-cols')) {
@@ -2216,6 +2288,20 @@ document.addEventListener('click', e => {
     vai('consegne'); return;
   }
 
+  const azt = t.closest('[data-azt]');
+  if (azt) { const k = azt.dataset.azt; UI.chiusiAz = UI.chiusiAz.includes(k) ? UI.chiusiAz.filter(x => x !== k) : UI.chiusiAz.concat(k); salvaUI(); render(); return; }
+  const azs = t.closest('[data-azsel]');
+  if (azs) { const ids = azMembri[azs.dataset.azsel] || [], tutte = ids.every(id => selezionate.has(id)); ids.forEach(id => tutte ? selezionate.delete(id) : selezionate.add(id)); render(); return; }
+  const azp = t.closest('[data-azpr]');
+  if (azp) { const n = modificaMolte(azMembri[azp.dataset.azpr] || [], r => PRONTO[r.Stato] ? { Stato: PRONTO[r.Stato] } : null); toast(`${n} segnate come pronte`); return; }
+  const azd = t.closest('[data-azdone]');
+  if (azd) {
+    const ids = azMembri[azd.dataset.azdone] || [], prima = {};
+    ids.forEach(id => { const r = trova(id); if (r) prima[id] = r.Stato; });
+    const n = modificaMolte(ids, r => !chiuso(r) ? { Stato: statoFatto(r) } : null);
+    toast(`${n} consegne segnate come fatte`, 'Annulla', () => modificaMolte(ids, r => prima[String(r.ID)] && prima[String(r.ID)] !== r.Stato ? { Stato: prima[String(r.ID)] } : null));
+    return;
+  }
   const mv = t.closest('[data-mv]');
   if (mv) { if (!mv.disabled) spostaTappa(mv.dataset.giro, +mv.dataset.gi, +mv.dataset.mv); return; }
   // elementi di una consegna (griglia, schede, giri)
