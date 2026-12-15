@@ -18,9 +18,20 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 02.15
+  VERSIONE: 03.01
 
   CHANGELOG
+  03.01 — Giri riorganizzati. I giri completati vanno nell'Archivio in fondo alla pagina
+          (chiuso; "Vedi" per riaprirne uno, stampa del giro completato); in alto restano
+          solo i giri da fare, poi le sezioni "Fuori giro" (Da organizzare, Ritiro,
+          Spedizioni). Fermate: i destinatari della stessa azienda o allo stesso indirizzo
+          sono un'unica fermata con un solo indirizzo, una sola tappa nel percorso Maps e
+          un solo pulsante "Naviga"; sotto, una riga per ogni referente con nome in
+          evidenza, cadeau come etichetta colorata, stato pronto, telefono, pronto e fatto
+          ("Tutte" segna fatta l'intera fermata). Ogni giro mostra cosa caricare (cadeau ×
+          quantità). Le frecce spostano l'intera fermata. Stampa del giro: l'indirizzo
+          compare una volta sola per fermata. Il numero dei giri nel menu conta solo quelli
+          da fare.
   02.15 — Corretto: chiudendo il menu laterale l'intestazione della pagina (titolo,
           ricerca, schede, filtri) spariva verso l'alto. Causa: lo stile dei pulsantini
           delle intestazioni azienda (02.13) aveva lo stesso nome di quello del menu chiuso.
@@ -413,36 +424,90 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 body.bulkon #toast{bottom:calc(84px + var(--sb))}
 
 /* ---------- giri ---------- */
-.gtools{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
-.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}
+.gtools{flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gsec{flex:none;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;margin:20px 2px 10px}
+.gsec span{background:#e9edf2;border-radius:999px;padding:1px 8px;font-size:11.5px;letter-spacing:0}
+.ggrid{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:14px;align-items:start}
 .giro{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
 .gh{display:flex;gap:12px;align-items:center;padding:14px 14px 10px}
 .gl{width:40px;height:40px;border-radius:11px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
 .gl.alt{background:#64748b}
 .gh .t{flex:1;min-width:0}
-.gh .t b{display:block;font-size:15px}
+.gh .t b{display:block;font-size:15.5px}
 .gh .t span{font-size:12.5px;color:var(--ink2)}
 .gh .av+.av{margin-left:-6px;box-shadow:0 0 0 2px #fff}
-.gp{padding:0 14px 12px;display:flex;align-items:center;gap:10px}
+.gp{padding:0 14px 10px;display:flex;align-items:center;gap:10px}
 .gp .bar{flex:1}
 .gp small{font-size:12px;color:var(--ink2);font-weight:600}
+.gcar{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px;align-items:center}
+.gcar .l{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+.cad{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 3px;border-radius:7px;font-size:12.5px;font-weight:600;white-space:nowrap;background:#eef1f5;color:#334155}
+.cad i{font-style:normal;min-width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;background:#64748b;padding:0 3px}
+.cad b{font-weight:800}
+.cad.k-A{background:#e3f3ec;color:#0b5840}.cad.k-A i{background:#0f6b4f}
+.cad.k-B{background:#fdeedd;color:#8a4206}.cad.k-B i{background:#d97706}
+.cad.k-C{background:#eee8fd;color:#5b21b6}.cad.k-C i{background:#7c3aed}
+.cad.k-D{background:#e1ecfc;color:#1e40af}.cad.k-D i{background:#2563eb}
+.cad.k-0{background:#fdecec;color:var(--err)}.cad.k-0 i{background:var(--err)}
+.pill.st-ps{background:#bfdbfe;color:#1e3a8a}
 .gacts{display:flex;gap:6px;padding:0 14px 12px;flex-wrap:wrap}
 .gacts .btn{height:32px;font-size:12.5px;padding:0 10px}
-.stop{display:flex;align-items:center;gap:11px;padding:9px 14px;border-top:1px solid var(--line2)}
+.fer{border-top:1px solid var(--line2);padding:10px 14px 11px}
+.fer-h{display:flex;align-items:center;gap:10px}
+.fer .sn{width:26px;height:26px;border-radius:50%;background:var(--acc-bg);color:var(--acc);font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.fer.fatta .sn{background:var(--ok-bg);color:var(--ok)}
+.fer-t{flex:1;min-width:0}
+.fer-t>button{border:0;background:none;padding:0;font-weight:700;font-size:14px;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.fer-t>button:hover{color:var(--acc)}
+.fer-t .ind{display:flex;gap:5px;align-items:flex-start;font-size:12.5px;color:var(--ink2);margin-top:1px;min-width:0}
+.fer-t .ind span{overflow-wrap:anywhere}
+.fer-t .ind svg{width:13px;height:13px;color:var(--muted);flex:none;margin-top:2px}
+.fer-t .ind.m{color:var(--err)}
+.fer-n{font-size:11.5px;font-weight:700;color:var(--acc);background:var(--acc-bg);border-radius:999px;padding:3px 8px;white-space:nowrap;flex:none}
+.fer .mbtn{flex:none}
+.dests{display:flex;flex-direction:column;gap:6px;margin:8px 0 0 36px}
+.fer.mv .dests{margin-left:72px}
+.dest{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 11px;border-radius:10px;background:#f8fafc;border:1px solid var(--line2)}
+.dest.st-pc{background:#fff8e1;border-color:#fde9b0}
+.dest.st-ps{background:#eef4ff;border-color:#d6e4ff}
+.dest .dm{flex:1;min-width:0}
+.dest .ref{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;font-size:14.5px;font-weight:600;color:var(--ink);text-align:left;max-width:100%}
+.dest .ref svg{width:15px;height:15px;color:var(--muted);flex:none}
+.dest .ref span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dest .ref:hover{color:var(--acc)}
+.dest .ref.nr{color:var(--muted);font-weight:500;font-style:italic}
+.dest .dsub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+.dest .az2{font-size:12px;color:var(--ink2);font-weight:600}
+.dest .alt{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--warn)}
+.dest .alt svg{width:12px;height:12px}
+.dest .nota{font-size:12px;color:var(--ink2);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dest .done{width:28px;height:28px}
+.dest.fatto{opacity:.65}
+.dest.fatto .ref span{text-decoration:line-through}
+.fer.mosso{animation:mosso 1.1s ease}
+@keyframes mosso{0%{background:#d9efe5}100%{background:inherit}}
 .mv2{display:flex;flex-direction:column;gap:2px;flex:none;width:26px}
 .mv2 button{width:26px;height:19px;border:1px solid var(--line);border-radius:6px;background:#fff;display:grid;place-items:center;padding:0;color:var(--ink2)}
 .mv2 button:not(:disabled):hover{border-color:var(--acc);color:var(--acc)}
 .mv2 button:disabled{opacity:.25;cursor:default}
 .mv2 button svg{width:13px;height:13px;stroke-width:2.5}
-.stop.mosso{animation:mosso 1.1s ease}
-@keyframes mosso{0%{background:#d9efe5}100%{background:inherit}}
-.stop .sn{width:24px;height:24px;border-radius:50%;background:#f1f5f9;color:var(--ink2);font-size:11.5px;font-weight:700;display:grid;place-items:center;flex:none}
-.stop .si{flex:1;min-width:0}
-.stop .si button{border:0;background:none;padding:0;font-weight:600;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.stop .si button:hover{color:var(--acc)}
-.stop .si span{display:block;font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stop.fatto .si button{color:var(--muted);text-decoration:line-through}
-.stop.fatto .sn{background:var(--ok-bg);color:var(--ok)}
+.fer-ok{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line2);font-weight:600}
+.fer-ok .sn{width:26px;height:26px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center}
+.garch{flex:none;margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.garch-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:13px 16px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
+.garch-h .sp{flex:1}
+.garch-h small{color:var(--ink2);font-weight:500;font-size:12.5px}
+.garch-h .ch{transition:transform .15s;color:var(--ink2)}
+.garch.open .garch-h .ch{transform:rotate(180deg)}
+.garch-h .gi{width:30px;height:30px;border-radius:9px;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;flex:none}
+.arow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line2)}
+.arow .gl{width:34px;height:34px;font-size:14px;border-radius:9px;background:var(--ok-dot)}
+.arow .t{flex:1;min-width:0}
+.arow .t b{display:block;font-size:14px}
+.arow .t span{font-size:12.5px;color:var(--ink2)}
+.arow .btn{height:32px;font-size:12.5px;padding:0 10px}
+.adet{padding:0 16px 12px;background:#fbfcfd;border-top:1px solid var(--line2)}
+.adet .fer:first-child{border-top:0}
 
 /* ---------- riepilogo ---------- */
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
@@ -552,6 +617,7 @@ button.kpi:hover{border-color:#cbd5e1}
   .cards2{grid-template-columns:1fr}
   .todo{grid-template-columns:1fr 1fr}
   .ggrid{grid-template-columns:1fr}
+  .gsec{margin-top:16px}
   .bulk{bottom:calc(76px + var(--sb))}
   #toast{bottom:calc(80px + var(--sb))}
   .drawer{width:100vw}
@@ -623,6 +689,8 @@ button.kpi:hover{border-color:#cbd5e1}
   .st .sub{font-size:8.5pt;color:#444}
   .st .tp{font-weight:700;font-size:11pt}
   .st tr.fatto td{color:#888}
+  .st tr.seg td{border-top:0}
+  .st tr:has(+ tr.seg) td{border-bottom:1px dashed #ccc}
   .st tr.fatto .az{text-decoration:line-through}
   .st tr.gr td{border-bottom:1.5px solid #000;padding-top:10px;font-weight:700;font-size:10.5pt}
   .st .nb{font-size:8.5pt}
@@ -666,10 +734,17 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   .mc-az{font-size:16px}
   .fchips button{height:38px;padding:0 14px}
   .xbtn{width:40px;height:40px}
-  .stop{padding:11px 14px}
-  .stop .done,.stop .prb{width:34px;height:34px}
-  .stop .ib{width:36px;height:36px}
+  .fer{padding:11px 12px 12px}
+  .dests,.fer.mv .dests{margin-left:0}
+  .dest{padding:8px 6px 8px 10px;gap:6px}
+  .dest .done,.dest .prb{width:36px;height:36px}
+  .dest .ib{width:36px;height:36px}
+  .fer-h .ib{width:38px;height:38px}
   .mv2{width:34px}.mv2 button{width:34px;height:22px}
+  .arow{flex-wrap:wrap}
+  .gtools{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
+  .gtools::-webkit-scrollbar{display:none}
+  .gtools .btn{flex:none;height:40px;font-size:13.5px}
   .azh .mbtn{height:36px;padding:0 12px;font-size:13px}
   .azh .tg{width:34px;height:34px}
   .gacts .btn{height:40px}
@@ -762,7 +837,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v02.15</div>
+    <div class="ver">v03.01</div>
   </aside>
 
   <div class="main">
@@ -802,7 +877,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '02.15';
+const VERSIONE = '03.01';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1127,7 +1202,7 @@ function render(){
   document.querySelector('.nav [data-view="consegne"]').dataset.n = nAperte;
   $('#app').classList.toggle('mini', !!UI.sideChiusa);
   $('#btn-side').title = UI.sideChiusa ? 'Apri il menu' : 'Chiudi il menu';
-  $('#n-giri').textContent = new Set(righe.filter(inGiro).map(r => r.Giro)).size || '';
+  $('#n-giri').textContent = new Set(righe.filter(r => inGiro(r) && !chiuso(r)).map(r => r.Giro)).size || '';
   const o = op() || '?';
   ['#me-av', '#me-av-m'].forEach(s => { const el = $(s); el.textContent = o; el.style.background = colAv(o); });
   $('#me-n').textContent = o;
@@ -1802,81 +1877,143 @@ function linkPercorso(tappe){
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(indirizzoCompleto(dest)) +
     (wp.length ? '&waypoints=' + encodeURIComponent(wp.map(indirizzoCompleto).join('|')) : '');
 }
+// cadeau come etichetta colorata: "A - Box D/S" -> [A] Box D/S
+function cadChip(v, n){
+  const m = String(v || '').match(/^\s*([A-Za-z0-9])\s*-\s*(.+)$/);
+  const k = !v ? '0' : m ? m[1].toUpperCase() : '';
+  const nome = !v ? 'Cadeau da definire' : m ? m[2] : v;
+  return `<span class="cad k-${esc(k || 'x')}"><i>${esc(k && k !== '0' ? k : '?')}</i>${esc(nome)}${n != null ? ` <b>× ${n}</b>` : ''}</span>`;
+}
+const dataBreve = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}` : String(d || '').slice(0, 10); };
+const giroDaFare = tappe => tappe.some(r => !chiuso(r));
 function renderGiri(){
   const p = $('#page'); p.className = 'page scroll'; p.dataset.s = 'giri';
-  const conGiro = righe.filter(inGiro);
-  const nomi = [...new Set(conGiro.map(r => r.Giro))].sort(cmp);
-  const tp = r => (r.Tappa === '' || r.Tappa == null) ? 999 : Number(r.Tappa);
-  let giri = nomi.map(g => ({ g, tappe: conGiro.filter(r => r.Giro === g).sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda)) }));
+  const nomi = [...new Set(righe.filter(inGiro).map(r => r.Giro))].sort(cmp);
+  let giri = nomi.map(g => ({ g, tappe: tappeGiro(g) }));
   if (UI.giriMiei) giri = giri.filter(x => x.tappe.some(r => val(r,'Incaricato') === op()));
+  const attivi = giri.filter(x => giroDaFare(x.tappe)), archivio = giri.filter(x => !giroDaFare(x.tappe));
   const daOrg = righe.filter(r => !val(r,'Giro') && r.Modalita !== 'Spedizione' && daConsegnare(r));
   const sped = righe.filter(r => daSpedire(r) && r.Stato !== 'Annullato');
   const ritiri = righe.filter(r => r.Stato === 'Ritira in azienda');
-  const card = (titolo, lettera, sotto, tappe, conPercorso, alt) => {
-    // le tappe pronte hanno lo sfondo evidenziato
-    const f = tappe.filter(chiuso).length;
-    const gruppi = conPercorso && tappe.length ? gruppiGiro(tappe[0].Giro) : null;
-    const mostrate = !UI.giriFatte ? tappe.filter(r => !chiuso(r)) : tappe;
-    const aperte = tappe.filter(r => !chiuso(r) && val(r,'Indirizzo'));
+  const nome = g => { const [l, ...resto] = g.split(' - '); const lt = l.trim(); return { lt, titolo: 'Giro ' + lt, sotto: resto.join(' - ') || g }; };
+  const carico = tappe => {
+    const c = {}; tappe.filter(r => !chiuso(r)).forEach(r => { const k = val(r,'Cadeau'); c[k] = (c[k] || 0) + 1; });
+    const ks = Object.keys(c).sort(cmp);
+    return ks.length ? `<div class="gcar"><span class="l">Da caricare</span>${ks.map(k => cadChip(k, c[k])).join('')}</div>` : '';
+  };
+  const card = (titolo, lettera, sotto, tappe, giro, alt) => {
+    const f = tappe.filter(chiuso).length, aperte = tappe.filter(r => !chiuso(r));
+    const mostrate = UI.giriFatte ? tappe : aperte;
+    const ferAperte = fermate(aperte);
     const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
+    const percorso = ferAperte.map(x => x.rif).filter(r => val(r,'Indirizzo'));
     let pulsanti = '';
-    if (conPercorso && aperte.length) {
-      for (let i = 0; i < aperte.length; i += 10) {
-        const pezzo = aperte.slice(i, i + 10);
-        pulsanti += `<a class="btn ${i === 0 ? 'pri' : ''}" href="${linkPercorso(pezzo)}" target="_blank" rel="noopener">${ic('nav','s')}${aperte.length > 10 ? `Percorso ${i + 1}–${i + pezzo.length}` : `Avvia percorso (${pezzo.length} tappe)`}</a>`;
+    if (giro && percorso.length) {
+      for (let i = 0; i < percorso.length; i += 10) {
+        const pezzo = percorso.slice(i, i + 10);
+        pulsanti += `<a class="btn ${i === 0 ? 'pri' : ''}" href="${linkPercorso(pezzo)}" target="_blank" rel="noopener">${ic('nav','s')}${percorso.length > 10 ? `Percorso ${i + 1}–${i + pezzo.length}` : `Avvia percorso (${pezzo.length} ${pezzo.length === 1 ? 'fermata' : 'fermate'})`}</a>`;
       }
     }
-    if (conPercorso && tappe.length) pulsanti += `<button class="btn" data-stampa-giro="${esc(tappe[0].Giro)}" title="Stampa questo giro">${ic('print','s')}Stampa</button>`;
+    if (giro) pulsanti += `<button class="btn" data-stampa-giro="${esc(giro)}" title="Stampa questo giro">${ic('print','s')}Stampa</button>`;
+    const riepilogo = aperte.length ? `${ferAperte.length} ${ferAperte.length === 1 ? 'fermata' : 'fermate'} · ${aperte.length} ${aperte.length === 1 ? 'consegna' : 'consegne'} da fare` : 'tutto fatto';
     return `<div class="giro">
-      <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)}</span></div>${inc.map(i => avatar(i)).join('')}</div>
-      <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length}</small></div>
+      <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)} · ${riepilogo}</span></div>${inc.map(i => avatar(i)).join('')}</div>
+      <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length} fatte</small></div>
+      ${carico(tappe)}
       ${pulsanti ? `<div class="gacts">${pulsanti}</div>` : ''}
-      ${tappe.length && !mostrate.length ? `<div class="stop"><span class="sn" style="background:var(--ok-bg);color:var(--ok)">${ic('check','s')}</span><div class="si"><b style="font-weight:600">Tutte le tappe completate</b></div></div>` : ''}
-      ${mostrate.map(r => `<div class="stop ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)} ${spostaTappa.ultimi && spostaTappa.ultimi.has(String(r.ID)) ? 'mosso' : ''}" data-id="${esc(r.ID)}">
-        ${conPercorso ? frecceTappa(r, gruppi) : ''}
-        <span class="sn">${chiuso(r) ? ic('check','s') : esc(val(r,'Tappa') || '•')}</span>
-        <div class="si"><button data-open>${esc(r.Azienda)}</button><span>${esc(val(r,'Localita') || 'Località mancante')}${val(r,'Indirizzo') ? '' : ' · senza indirizzo'} · ${esc(r.Stato)}</span></div>
-        <a class="ib ${linkTel(r) ? '' : 'dis'}" href="${linkTel(r) || '#'}" title="Chiama">${ic('phone','s')}</a>
-        ${prontoBtn(r)}<button class="done ${chiuso(r) ? 'on' : ''}" data-done>${ic('check')}</button>
-      </div>`).join('')}
+      ${tappe.length && !mostrate.length ? `<div class="fer-ok"><span class="sn">${ic('check','s')}</span>Tutte le consegne fatte</div>` : ''}
+      ${htmlFermate(fermate(mostrate), giro)}
     </div>`;
   };
-  const totG = giri.reduce((t, x) => t + x.tappe.length, 0), fattiG = giri.reduce((t, x) => t + x.tappe.filter(chiuso).length, 0);
+  const tutte = attivi.flatMap(x => x.tappe), aperteTot = tutte.filter(r => !chiuso(r));
+  const ferTot = attivi.reduce((t, x) => t + fermate(x.tappe.filter(r => !chiuso(r))).length, 0);
+  const fatteNasc = tutte.filter(chiuso).length + sped.filter(chiuso).length;
+  const fuori = [
+    daOrg.length ? card('Da organizzare', ic('alert'), 'Consegne a mano senza giro: assegnalo dalla tabella', daOrg, null, true) : '',
+    ritiri.length ? card('Ritiro in azienda', ic('pkg'), 'Passano a ritirare in sede', ritiri, null, true) : '',
+    sped.length ? card('Spedizioni', ic('truck'), 'Da spedire con corriere', sped, null, true) : ''].join('');
+  const archHtml = !archivio.length ? '' : `<div class="garch ${UI.archAperto ? 'open' : ''}">
+      <button class="garch-h" id="btn-archivio"><span class="gi">${ic('check','s')}</span><span>Archivio · giri completati</span><small>${archivio.length} ${archivio.length === 1 ? 'giro' : 'giri'} · ${archivio.reduce((t, x) => t + x.tappe.length, 0)} consegne</small><span class="sp"></span>${ic('down','s ch')}</button>
+      ${UI.archAperto ? archivio.map(x => {
+        const n = nome(x.g), aperto = UI.archGiro === x.g, fer = fermate(x.tappe);
+        const fine = x.tappe.map(r => val(r,'Consegnato_il')).filter(Boolean).sort().pop();
+        const inc = [...new Set(x.tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
+        return `<div class="arow"><span class="gl">${esc(n.lt.charAt(0))}</span><div class="t"><b>${esc(n.titolo)} · ${esc(n.sotto)}</b><span>${fer.length} fermate · ${x.tappe.length} consegne${fine ? ' · finito il ' + esc(dataBreve(fine)) : ''}</span></div>${inc.map(i => avatar(i)).join('')}
+          <button class="btn" data-arch-giro="${esc(x.g)}">${ic(aperto ? 'chup' : 'down','s')}${aperto ? 'Chiudi' : 'Vedi'}</button><button class="btn" data-stampa-giro="${esc(x.g)}" data-tutte="1" title="Stampa il giro completato">${ic('print','s')}</button></div>
+          ${aperto ? `<div class="adet">${htmlFermate(fer, null)}</div>` : ''}`;
+      }).join('') : ''}
+    </div>`;
   const scrollPrima = p.scrollTop;
   p.innerHTML = `
-    <div class="ph"><div><h1>Giri</h1><p>${giri.length} giri · ${fattiG}/${totG} tappe completate · il percorso parte dalla tua posizione e salta le tappe già fatte</p></div></div>
-    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi completate' : 'Mostra completate'} (${fattiG + sped.filter(chiuso).length})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
-    <div class="ggrid">
-      ${giri.map(x => { const [l, ...resto] = x.g.split(' - '); const lt = l.trim(); return card('Giro ' + lt, esc(lt.charAt(0)), resto.join(' - ') || x.g, x.tappe, true); }).join('')}
-      ${daOrg.length ? card('Da organizzare', ic('alert'), 'Consegne a mano senza giro: assegnalo dalla tabella', daOrg, false, true) : ''}
-      ${ritiri.length ? card('Ritiro in azienda', ic('pkg'), 'Passano a ritirare in sede', ritiri, false, true) : ''}
-      ${sped.length ? card('Spedizioni', ic('truck'), 'Da spedire con corriere', sped, false, true) : ''}
-    </div>
-    ${!giri.length ? `<div class="vuoto">${ic('route')}<div>Nessun giro${UI.giriMiei ? ' assegnato a te' : ''}.</div></div>` : ''}`;
+    <div class="ph"><div><h1>Giri</h1><p>${attivi.length ? `${attivi.length} ${attivi.length === 1 ? 'giro' : 'giri'} da fare · ${ferTot} fermate · ${aperteTot.length} consegne` : 'Nessun giro da fare'}${archivio.length ? ` · ${archivio.length} completati in archivio` : ''}</p></div></div>
+    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi consegne fatte' : 'Mostra consegne fatte'} (${fatteNasc})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
+    ${attivi.length ? `<div class="gsec">Giri da fare <span>${attivi.length}</span></div>
+    <div class="ggrid">${attivi.map(x => { const n = nome(x.g); return card(n.titolo, esc(n.lt.charAt(0)), n.sotto, x.tappe, x.g); }).join('')}</div>`
+      : `<div class="vuoto">${ic('route')}<div>${giri.length ? 'Tutti i giri sono completati.' : `Nessun giro${UI.giriMiei ? ' assegnato a te' : ''}.`}</div></div>`}
+    ${fuori ? `<div class="gsec">Fuori giro</div><div class="ggrid">${fuori}</div>` : ''}
+    ${archHtml}`;
   p.scrollTop = scrollPrima;
 }
 
-/* ---------- ordine delle tappe ---------- */
-// raggruppa le consegne del giro per numero di tappa (stesso numero = stessa fermata)
+/* ---------- fermate: stessa azienda o stesso indirizzo = una sola fermata ---------- */
 const chiaveInd = r => val(r,'Indirizzo') ? norm(val(r,'Indirizzo') + '|' + val(r,'Localita')).replace(/[^a-z0-9|]/g, '') : 'x' + r.ID;
-const tappeVisibili = g => tappeGiro(g).filter(r => UI.giriFatte || !chiuso(r));
-function gruppiGiro(g){
-  const gr = [];
-  tappeVisibili(g).forEach(r => {
-    const k = chiaveInd(r);       // stesso indirizzo = stessa fermata
-    const ult = gr[gr.length - 1];
-    if (ult && ult.k === k) ult.rows.push(r); else gr.push({ k, rows: [r] });
+// lista già in ordine di tappa; restituisce le fermate nell'ordine della prima consegna di ognuna
+function fermate(lista){
+  const par = lista.map((_, i) => i), primo = {};
+  const rad = i => par[i] === i ? i : (par[i] = rad(par[i]));
+  lista.forEach((r, i) => {
+    const chiavi = [];
+    if (azKey(r)) chiavi.push('a' + azKey(r));
+    if (val(r,'Indirizzo')) chiavi.push('i' + chiaveInd(r));
+    chiavi.forEach(k => { if (primo[k] == null) primo[k] = i; else { const a = rad(i), b = rad(primo[k]); if (a !== b) par[Math.max(a, b)] = Math.min(a, b); } });
   });
-  return gr;
+  const gr = new Map();
+  lista.forEach((r, i) => { const k = rad(i); if (!gr.has(k)) gr.set(k, []); gr.get(k).push(r); });
+  return [...gr.values()].map(rows => {
+    const aperte = rows.filter(r => !chiuso(r));
+    const rif = aperte.find(r => val(r,'Indirizzo')) || rows.find(r => val(r,'Indirizzo')) || rows[0];
+    return { rows, rif, k: chiaveInd(rif) };
+  });
+}
+const tappeVisibili = g => tappeGiro(g).filter(r => UI.giriFatte || !chiuso(r));
+const gruppiGiro = g => fermate(tappeVisibili(g));
+
+function htmlFermate(fer, giro){
+  return fer.map((f, i) => {
+    const { rows, rif } = f, aperte = rows.filter(r => !chiuso(r));
+    const aziende = [...new Set(rows.map(r => r.Azienda).filter(Boolean))];
+    const piuAz = new Set(rows.map(azKey)).size > 1;
+    const loc = [val(rif,'CAP'), val(rif,'Localita')].filter(Boolean).join(' ');
+    const ind = val(rif,'Indirizzo') ? `<div class="ind">${ic('pin','s')}<span>${esc(val(rif,'Indirizzo'))}${loc ? ', ' + esc(loc) : ''}</span></div>`
+      : `<div class="ind m">${ic('alert','s')}<span>Indirizzo mancante${val(rif,'Localita') ? ' · ' + esc(val(rif,'Localita')) : ''}</span></div>`;
+    const mosso = spostaTappa.ultimi && rows.some(r => spostaTappa.ultimi.has(String(r.ID)));
+    const nav = linkNaviga(rif);
+    const tappa = rows.map(r => val(r,'Tappa')).find(Boolean);
+    const frecce = giro ? `<span class="mv2"><button data-mv="-1" data-giro="${esc(giro)}" data-gi="${i}" ${i === 0 ? 'disabled' : ''} title="Sposta su">${ic('chup','s')}</button><button data-mv="1" data-giro="${esc(giro)}" data-gi="${i}" ${i === fer.length - 1 ? 'disabled' : ''} title="Sposta giù">${ic('down','s')}</button></span>` : '';
+    return `<div class="fer ${aperte.length ? '' : 'fatta'} ${giro ? 'mv' : ''} ${mosso ? 'mosso' : ''}">
+      <div class="fer-h" data-id="${esc(rif.ID)}">${frecce}
+        <span class="sn">${aperte.length ? esc(tappa || '•') : ic('check','s')}</span>
+        <div class="fer-t"><button data-open title="${esc(aziende.join(' · '))}">${esc(aziende.join(' · ') || '—')}</button>${ind}</div>
+        ${rows.length > 1 ? `<span class="fer-n">${rows.length} consegne</span>` : ''}
+        ${aperte.length > 1 ? `<button class="mbtn ok" data-fdone="${esc(aperte.map(r => r.ID).join(','))}" title="Segna fatte tutte le consegne di questa fermata">${ic('check','s')}Tutte</button>` : ''}
+        <a class="ib ${nav ? '' : 'dis'}" href="${nav || '#'}" target="_blank" rel="noopener" title="Naviga a questa fermata">${ic('nav','s')}</a>
+      </div>
+      <div class="dests">${rows.map(r => {
+        const ref = val(r,'Referente');
+        const altrove = val(r,'Indirizzo') && chiaveInd(r) !== chiaveInd(rif);
+        const pill = isPronto(r) || stCls(r.Stato) === 'st-x' ? `<span class="pill ${stCls(r.Stato)}">${esc(r.Stato)}</span>` : '';
+        return `<div class="dest ${chiuso(r) ? 'fatto' : ''} ${stCls(r.Stato)}" data-id="${esc(r.ID)}">
+          <div class="dm"><button class="ref ${ref ? '' : 'nr'}" data-open>${ic('user','s')}<span>${esc(ref || 'Referente non indicato')}</span></button>
+            <div class="dsub">${cadChip(val(r,'Cadeau'))}${pill}${piuAz ? `<span class="az2">${esc(r.Azienda)}</span>` : ''}${altrove ? `<span class="alt">${ic('pin','s')}${esc(val(r,'Indirizzo'))}</span>` : ''}</div>
+            ${val(r,'Note') ? `<div class="nota" title="${esc(r.Note)}">${esc(r.Note)}</div>` : ''}</div>
+          <a class="ib ${linkTel(r) ? '' : 'dis'}" href="${linkTel(r) || '#'}" title="Chiama">${ic('phone','s')}</a>
+          ${prontoBtn(r)}<button class="done ${chiuso(r) ? 'on' : ''}" data-done title="${chiuso(r) ? 'Fatta — clic per annullare' : 'Segna come fatta'}">${ic('check')}</button>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
 }
 
-function frecceTappa(r, gruppi){
-  const i = gruppi.findIndex(g => g.rows.some(x => String(x.ID) === String(r.ID)));
-  if (i < 0) return '';
-  if (String(gruppi[i].rows[0].ID) !== String(r.ID)) return '<span class="mv2 vuoto2"></span>';   // frecce solo sulla prima riga della fermata
-  const giro = esc(r.Giro);
-  return `<span class="mv2"><button data-mv="-1" data-giro="${giro}" data-gi="${i}" ${i === 0 ? 'disabled' : ''} title="Sposta su">${ic('chup','s')}</button><button data-mv="1" data-giro="${giro}" data-gi="${i}" ${i === gruppi.length - 1 ? 'disabled' : ''} title="Sposta giù">${ic('down','s')}</button></span>`;
-}
 function spostaTappa(giro, i, dir){
   const gr = gruppiGiro(giro), j = i + dir;
   if (j < 0 || j >= gr.length) return;
@@ -1884,7 +2021,7 @@ function spostaTappa(giro, i, dir){
   const nuove = {};
   gr.forEach((g, n) => g.rows.forEach(r => { nuove[String(r.ID)] = n + 1; }));
   spostaTappa.ultimi = new Set(gr[j].rows.map(r => String(r.ID)));
-  clearTimeout(spostaTappa.t); spostaTappa.t = setTimeout(() => { spostaTappa.ultimi = null; document.querySelectorAll('.stop.mosso').forEach(x => x.classList.remove('mosso')); }, 1200);
+  clearTimeout(spostaTappa.t); spostaTappa.t = setTimeout(() => { spostaTappa.ultimi = null; document.querySelectorAll('.fer.mosso').forEach(x => x.classList.remove('mosso')); }, 1200);
   modificaMolte(Object.keys(nuove), r => String(r.Tappa) !== String(nuove[String(r.ID)]) ? { Tappa: nuove[String(r.ID)] } : null);
 }
 
@@ -2141,23 +2278,24 @@ document.addEventListener('change', e => {
 /* =================================================================
    STAMPA
    ================================================================= */
-function righeStampa(lista, gruppo){
+function righeStampa(lista, gruppo, seguito){
   let h = '', gPrec = null;
   const statiMisti = new Set(lista.map(r => r.Stato)).size > 1;
-  lista.forEach(r => {
+  lista.forEach((r, i) => {
     if (gruppo) {
       const g = val(r, gruppo) || 'Senza ' + (ETICHETTA[gruppo] || gruppo).toLowerCase();
       if (g !== gPrec) { h += `<tr class="gr"><td colspan="7">${esc(g)} · ${lista.filter(x => (val(x, gruppo) || 'Senza ' + (ETICHETTA[gruppo] || gruppo).toLowerCase()) === g).length}</td></tr>`; gPrec = g; }
     }
     const fatto = chiuso(r);
     const via = val(r,'Indirizzo'), loc = val(r,'Localita'), cap = val(r,'CAP'), prov = val(r,'Prov');
-    const indHtml = (via ? `<div class="via">${esc(via)}</div>` : `<div class="via manca">via mancante</div>`) +
+    const seg = seguito && seguito.has(String(r.ID));
+    const indHtml = seg ? `<div class="loc">↳ stessa fermata</div>` : (via ? `<div class="via">${esc(via)}</div>` : `<div class="via manca">via mancante</div>`) +
       ((loc || cap) ? `<div class="loc">${cap ? `<b>${esc(cap)}</b>` : '<span class="manca">CAP ?</span>'} ${esc(loc)}${prov ? ` (${esc(prov)})` : ''}</div>` : `<div class="loc manca">località mancante</div>`);
     const note = [val(r,'Note'), statiMisti && r.Stato !== 'Da consegnare' ? r.Stato : '', val(r,'Incaricato') ? 'Inc. ' + r.Incaricato : ''].filter(Boolean).join(' · ');
-    h += `<tr class="${fatto ? 'fatto' : ''}">
+    h += `<tr class="${fatto ? 'fatto' : ''} ${seg ? 'seg' : ''}">
       <td><span class="box">${fatto ? '✓' : ''}</span></td>
-      <td class="tp">${esc(codiceGiro(r) || '')}</td>
-      <td><div class="az">${esc(r.Azienda)}</div><div class="sub">${esc(val(r,'Referente'))}</div></td>
+      <td class="tp">${seg ? '' : esc(codiceGiro(r) || '')}</td>
+      <td>${seg && i && azKey(lista[i - 1]) === azKey(r) ? `<div class="az" style="font-weight:600">${esc(val(r,'Referente') || '—')}</div>` : `<div class="az">${esc(r.Azienda)}</div><div class="sub">${esc(val(r,'Referente'))}</div>`}</td>
       <td>${indHtml}</td>
       <td class="nb">${esc(val(r,'Telefono'))}</td>
       <td class="nb">${esc(val(r,'Cadeau'))}</td>
@@ -2165,7 +2303,7 @@ function righeStampa(lista, gruppo){
   });
   return h;
 }
-function paginaStampa(titolo, sotto, lista, gruppo){
+function paginaStampa(titolo, sotto, lista, gruppo, seguito){
   const daFare = lista.filter(r => !chiuso(r));
   const cad = {}; daFare.forEach(r => { const k = val(r,'Cadeau') || 'senza tipo'; cad[k] = (cad[k] || 0) + 1; });
   return `<section class="pg">
@@ -2174,7 +2312,7 @@ function paginaStampa(titolo, sotto, lista, gruppo){
     <p class="carico"><b>Da caricare (${daFare.length}):</b> ${Object.keys(cad).sort(cmp).map(k => `${esc(k)} × <b>${cad[k]}</b>`).join(' &nbsp;·&nbsp; ') || '—'}</p>
     <table class="st"><colgroup><col style="width:22px"><col style="width:34px"><col style="width:27%"><col style="width:33%"><col style="width:12.5%"><col style="width:10.5%"><col></colgroup>
       <thead><tr><th></th><th>#</th><th>Azienda / referente</th><th>Indirizzo</th><th>Telefono</th><th>Cadeau</th><th>Note</th></tr></thead>
-      <tbody>${righeStampa(lista, gruppo)}</tbody></table>
+      <tbody>${righeStampa(lista, gruppo, seguito)}</tbody></table>
     <div class="sf"><span>Stampato il ${esc(ora().split(' ').map((x, i) => i ? x : x.split('-').reverse().join('/')).join(' alle '))} da ${esc(op() || '—')}</span><span>Firma: ______________________</span></div>
   </section>`;
 }
@@ -2201,11 +2339,16 @@ function tappeGiro(g){
   const tp = r => (r.Tappa === '' || r.Tappa == null || isNaN(Number(r.Tappa))) ? 999 : Number(r.Tappa);
   return righe.filter(r => r.Giro === g && inGiro(r)).sort((a, b) => tp(a) - tp(b) || cmp(a.Azienda, b.Azienda));
 }
-function paginaGiro(g){
-  const tappe = tappeVisibili(g);
+function paginaGiro(g, tutte){
+  const fer = fermate(tutte ? tappeGiro(g) : tappeVisibili(g)), tappe = [], seguito = new Set();
+  fer.forEach(f => {
+    const altre = f.rows.filter(r => r !== f.rif);
+    tappe.push(f.rif, ...altre);
+    altre.forEach(r => { if (!val(r,'Indirizzo') || chiaveInd(r) === f.k) seguito.add(String(r.ID)); });
+  });
   const [l, ...resto] = g.split(' - ');
   const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
-  return paginaStampa('Giro ' + l.trim() + (resto.length ? ' · ' + resto.join(' - ') : ''), inc.length ? 'Incaricato: ' + inc.join(', ') : 'Incaricato: ____________', tappe, '');
+  return paginaStampa('Giro ' + l.trim() + (resto.length ? ' · ' + resto.join(' - ') : ''), inc.length ? 'Incaricato: ' + inc.join(', ') : 'Incaricato: ____________', tappe, '', seguito);
 }
 
 /* =================================================================
@@ -2279,7 +2422,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (t.closest('#btn-print')) { stampaConsegne(selezionate.size ? righe.filter(r => selezionate.has(String(r.ID))).sort(ordina) : visibili(), selezionate.size ? `${selezionate.size} consegne selezionate` : ''); return; }
-  const sg = t.closest('[data-stampa-giro]'); if (sg) { if (!tappeVisibili(sg.dataset.stampaGiro).length) { toast('Nessuna tappa da fare in questo giro'); return; } stampa(paginaGiro(sg.dataset.stampaGiro)); return; }
+  const sg = t.closest('[data-stampa-giro]'); if (sg) { const tutte = !!sg.dataset.tutte; if (!(tutte ? tappeGiro : tappeVisibili)(sg.dataset.stampaGiro).length) { toast('Nessuna tappa da fare in questo giro'); return; } stampa(paginaGiro(sg.dataset.stampaGiro, tutte)); return; }
   if (t.closest('#btn-stampa-giri')) {
     let nomi = [...new Set(righe.filter(inGiro).map(r => r.Giro))].sort(cmp).filter(g => tappeVisibili(g).length);
     if (UI.giriMiei) nomi = nomi.filter(g => tappeGiro(g).some(r => val(r,'Incaricato') === op()));
@@ -2324,6 +2467,8 @@ document.addEventListener('click', e => {
 
   // giri / riepilogo
   if (t.closest('#btn-giri-fatte')) { UI.giriFatte = !UI.giriFatte; salvaUI(); render(); return; }
+  if (t.closest('#btn-archivio')) { UI.archAperto = !UI.archAperto; salvaUI(); render(); return; }
+  const agb = t.closest('[data-arch-giro]'); if (agb) { UI.archGiro = UI.archGiro === agb.dataset.archGiro ? '' : agb.dataset.archGiro; salvaUI(); render(); return; }
   if (t.closest('#btn-giri-miei')) { UI.giriMiei = !UI.giriMiei; salvaUI(); render(); return; }
   const kp = t.closest('[data-kpi]');
   if (kp) { pulisciFiltri(); if (kp.dataset.kpi === 'ver') { UI.ver = true; UI.tab = 'tutti'; } else UI.tab = kp.dataset.kpi; vai('consegne'); return; }
@@ -2343,9 +2488,9 @@ document.addEventListener('click', e => {
   if (azs) { const ids = azMembri[azs.dataset.azsel] || [], tutte = ids.every(id => selezionate.has(id)); ids.forEach(id => tutte ? selezionate.delete(id) : selezionate.add(id)); render(); return; }
   const azp = t.closest('[data-azpr]');
   if (azp) { const n = modificaMolte(azMembri[azp.dataset.azpr] || [], r => PRONTO[r.Stato] ? { Stato: PRONTO[r.Stato] } : null); toast(`${n} segnate come pronte`); return; }
-  const azd = t.closest('[data-azdone]');
+  const azd = t.closest('[data-azdone],[data-fdone]');
   if (azd) {
-    const ids = azMembri[azd.dataset.azdone] || [], prima = {};
+    const ids = azd.dataset.fdone ? azd.dataset.fdone.split(',') : (azMembri[azd.dataset.azdone] || []), prima = {};
     ids.forEach(id => { const r = trova(id); if (r) prima[id] = r.Stato; });
     const n = modificaMolte(ids, r => !chiuso(r) ? { Stato: statoFatto(r) } : null);
     toast(`${n} consegne segnate come fatte`, 'Annulla', () => modificaMolte(ids, r => prima[String(r.ID)] && prima[String(r.ID)] !== r.Stato ? { Stato: prima[String(r.ID)] } : null));
