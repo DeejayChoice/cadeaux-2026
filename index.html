@@ -18,9 +18,16 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 03.02
+  VERSIONE: 03.03
 
   CHANGELOG
+  03.03 — Riepilogo: nuova sezione "Cadeaux rimanenti in magazzino" al posto della
+          vecchia tabella. Per ogni tipo: quanti ne restano in magazzino (totale meno
+          consegnati e spediti), quanti di questi sono già assegnati e quanti sono liberi
+          per nuovi clienti, con barra colorata e totale generale. Avviso se un tipo ha
+          più assegnazioni che pezzi. Totali: dal foglio Magazzino (colonna Disponibili);
+          se mancano, quelli di base (A Box D/S 90, B Cesto 12, B Rosso 12, B Tisane 25,
+          C Box + drink 11). Nel modulo nuova consegna il cadeau mostra i pezzi liberi.
   03.02 — Giri: tempo di guida su ogni fermata, dalla fermata precedente (la prima
           dalla partenza: sede DCE, modificabile con il pulsante "Partenza"), con km e
           totale di guida del giro. Calcolo con Google Maps dal backend (serve il
@@ -545,6 +552,31 @@ button.kpi:hover{border-color:#cbd5e1}
 .tbl tr:last-child td{border-bottom:0}
 .tbl .barcell{width:30%}
 .neg{color:var(--err);font-weight:600}
+.mag-tot{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--ink2);text-transform:none;letter-spacing:0}
+.mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
+.mtile{border:1px solid var(--line2);border-radius:12px;padding:12px 13px;background:#fbfcfd}
+.mtile.over{border-color:#f5c2c2;background:#fff6f6}
+.mtile.zero{border-color:#fde3b0;background:#fffaf0}
+.mt-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mt-h>span:last-child{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.mt-n{display:flex;align-items:baseline;gap:7px;margin:10px 0 8px}
+.mt-n b{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.mt-n span{font-size:13px;color:var(--ink2);font-weight:600}
+.mbar{display:flex;height:8px;border-radius:99px;background:#e5e9ef;overflow:hidden}
+.mbar i{display:block;height:100%}
+.mbar .u,.mleg .u{background:var(--ok-dot)}
+.mbar .e,.mleg .e{background:var(--ev-dot)}
+.mbar .d,.mleg .d,.mt-l .d{background:var(--dc-dot)}
+.mleg .l,.mt-l .lib i{background:#e5e9ef;border:1px solid #cfd6df}
+.mt-l{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--ink2)}
+.mt-l span{display:inline-flex;align-items:center;gap:5px}
+.mt-l i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.mt-l .lib b{color:var(--ink);font-size:14px}
+.mt-s{font-size:12px;color:var(--muted);margin-top:4px}
+.mleg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px;font-size:12px;color:var(--ink2)}
+.mleg span{display:inline-flex;align-items:center;gap:5px}
+.mleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.mleg .mnote{flex-basis:100%;color:var(--muted)}
 .big-prog{display:flex;align-items:center;gap:16px;margin-bottom:14px}
 .big-prog .bar{flex:1;height:10px}
 .todo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -631,6 +663,13 @@ button.kpi:hover{border-color:#cbd5e1}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpis .kpi:first-child{grid-column:1/-1}
   .cards2{grid-template-columns:1fr}
+  .mtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .mtile{padding:10px}
+  .mt-h>span:last-child{display:none}
+  .mt-n{margin:8px 0 6px}.mt-n b{font-size:24px}.mt-n span{font-size:12px}
+  .mt-l{flex-direction:column;gap:3px;font-size:12px}
+  .mag-tot{flex-basis:100%;margin:4px 0 0}
+  .card h2:has(.mag-tot){flex-wrap:wrap}
   .todo{grid-template-columns:1fr 1fr}
   .ggrid{grid-template-columns:1fr}
   .gsec{margin-top:16px}
@@ -854,7 +893,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v03.02</div>
+    <div class="ver">v03.03</div>
   </aside>
 
   <div class="main">
@@ -894,7 +933,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '03.02';
+const VERSIONE = '03.03';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1754,7 +1793,12 @@ function chiudiDrawer(){
 function campo(nome, label, r, tipo, w2){
   const v = r[nome] == null ? '' : r[nome];
   let input;
-  if (tipo === 'sel') input = `<select class="inp" data-f="${nome}" data-prima="${esc(v)}">${opzioni(nome === 'Stato' || nome === 'Incaricato' ? listaCampo(nome) : liste[nome], v)}${nome === 'Stato' || nome === 'Incaricato' ? `<option value="__nuovo">+ Aggiungi nuovo…</option>` : ''}</select>`;
+  if (tipo === 'sel' && nome === 'Cadeau') {
+    const lib = Object.fromEntries(statoMagazzino().voci.map(x => [x.t, x.liberi]));
+    const l = [...new Set([...(liste.Cadeau || []), ...Object.keys(lib)])]; if (v && !l.includes(v)) l.unshift(v);
+    input = `<select class="inp" data-f="Cadeau" data-prima="${esc(v)}"><option value=""></option>${l.map(x => `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(x)}${lib[x] != null ? ` — ${lib[x] < 0 ? 'esauriti, ' + (-lib[x]) + ' in più' : lib[x] === 0 ? 'esauriti' : lib[x] + ' liberi'}` : ''}</option>`).join('')}</select>`;
+  }
+  else if (tipo === 'sel') input = `<select class="inp" data-f="${nome}" data-prima="${esc(v)}">${opzioni(nome === 'Stato' || nome === 'Incaricato' ? listaCampo(nome) : liste[nome], v)}${nome === 'Stato' || nome === 'Incaricato' ? `<option value="__nuovo">+ Aggiungi nuovo…</option>` : ''}</select>`;
   else if (tipo === 'area') input = `<textarea class="inp" data-f="${nome}" rows="3">${esc(v)}</textarea>`;
   else input = `<input class="inp" data-f="${nome}" value="${esc(v)}" ${tipo === 'tel' ? 'type="tel" inputmode="tel"' : ''} ${tipo === 'num' ? 'inputmode="numeric"' : ''} ${tipo === 'dl' ? `list="dl-${nome}"` : ''}>`;
   return `<div class="fld ${w2 ? 'w2' : ''}"><label>${esc(label)}</label>${input}</div>`;
@@ -2091,6 +2135,44 @@ function spostaTappa(giro, i, dir){
 /* =================================================================
    RIEPILOGO
    ================================================================= */
+/* ---------- magazzino ---------- */
+const MAG_DEF = { 'A - Box D/S':90, 'B - Cesto':12, 'B - Rosso':12, 'B - Tisane':25, 'C - Box + drink':11 };
+function statoMagazzino(){
+  const tot = Object.assign({}, MAG_DEF);
+  (magazzino || []).forEach(m => { const n = Number(m.Disponibili); if (m.Cadeau && !isNaN(n)) tot[m.Cadeau] = n; });
+  const att = righe.filter(r => r.Stato !== 'Annullato');
+  const tipi = [...new Set([...Object.keys(tot), ...att.map(r => val(r,'Cadeau')).filter(Boolean)])].sort(cmp);
+  const voci = tipi.map(t => {
+    const a = att.filter(r => val(r,'Cadeau') === t);
+    const usciti = a.filter(chiuso).length, evento = a.filter(r => r.Stato === 'In evento').length;
+    const daFare = a.length - usciti - evento, totale = tot[t];
+    return { t, totale, usciti, evento, daFare, assegnati: a.length,
+             inMag: totale == null ? null : totale - usciti, liberi: totale == null ? null : totale - a.length };
+  });
+  return { voci, senzaTipo: att.filter(r => !val(r,'Cadeau')).length };
+}
+function htmlMagazzino(){
+  const { voci, senzaTipo } = statoMagazzino();
+  const somma = k => voci.reduce((t, v) => t + (v[k] || 0), 0);
+  const tile = v => {
+    if (v.totale == null) return `<div class="mtile"><div class="mt-h">${cadChip(v.t)}</div><div class="mt-n"><b class="num">—</b><span>totale non indicato</span></div><div class="mt-s">${v.assegnati} assegnati · aggiungi il totale nel foglio Magazzino</div></div>`;
+    const w = x => v.totale ? Math.max(0, Math.min(100, x / v.totale * 100)) : 0;
+    const sopra = v.liberi < 0;
+    return `<div class="mtile ${sopra ? 'over' : v.liberi === 0 ? 'zero' : ''}">
+      <div class="mt-h">${cadChip(v.t)}<span>su ${v.totale}</span></div>
+      <div class="mt-n"><b class="num">${v.inMag}</b><span>in magazzino</span></div>
+      <div class="mbar" title="Usciti ${v.usciti} · In evento ${v.evento} · Da consegnare ${v.daFare} · Liberi ${Math.max(0, v.liberi)}"><i class="u" style="width:${w(v.usciti)}%"></i><i class="e" style="width:${w(v.evento)}%"></i><i class="d" style="width:${w(v.daFare)}%"></i></div>
+      <div class="mt-l"><span><i class="d"></i>${v.daFare + v.evento} già assegnati${v.evento ? ` (${v.evento} in evento)` : ''}</span><span class="lib ${sopra ? 'neg' : ''}"><i></i>${sopra ? `${-v.liberi} assegnati in più dei pezzi!` : `<b>${v.liberi}</b> liberi`}</span></div>
+      <div class="mt-s">${v.usciti} usciti (consegnati o spediti)</div>
+    </div>`;
+  };
+  return `<div class="card" style="margin-bottom:14px"><h2>${ic('pkg','s')}Cadeaux rimanenti in magazzino<span class="mag-tot">${somma('inMag')} in magazzino · ${voci.reduce((t, v) => t + Math.max(0, v.liberi || 0), 0)} liberi · ${somma('usciti')} usciti su ${somma('totale')}</span></h2>
+    <div class="mtiles">${voci.map(tile).join('')}</div>
+    <div class="mleg"><span><i class="u"></i>Usciti</span><span><i class="e"></i>In evento</span><span><i class="d"></i>Da consegnare / spedire</span><span><i class="l"></i>Liberi</span>
+      <span class="mnote">In magazzino = totale meno consegnati e spediti: gli "In evento" restano contati finché non li segni Consegnato. Liberi = pezzi non ancora assegnati a nessuno.</span></div>
+    ${senzaTipo ? `<div class="gavv" style="margin-top:12px">${ic('alert','s')}${senzaTipo} ${senzaTipo === 1 ? 'consegna senza tipo di cadeau: non è contata' : 'consegne senza tipo di cadeau: non sono contate'}.</div>` : ''}
+  </div>`;
+}
 function renderRiepilogo(){
   const p = $('#page'); p.className = 'page scroll'; p.dataset.s = 'riepilogo';
   const att = righe.filter(r => r.Stato !== 'Annullato');
@@ -2098,8 +2180,6 @@ function renderRiepilogo(){
   const n = s => att.filter(r => r.Stato === s).length;
   const pct = tot ? Math.round(fatti / tot * 100) : 0;
   const incs = [...new Set(att.map(r => val(r,'Incaricato')))].sort((a, b) => !a ? 1 : !b ? -1 : cmp(a, b));
-  const disp = Object.fromEntries((magazzino || []).map(m => [m.Cadeau, Number(m.Disponibili) || 0]));
-  const tipi = [...new Set([...(liste.Cadeau || []), ...Object.keys(disp), ...att.map(r => val(r,'Cadeau')).filter(Boolean)])];
   const zone = [...new Set(att.map(r => val(r,'Zona') || 'Senza zona'))].sort(cmp);
   const senzaInd = att.filter(r => !chiuso(r) && !val(r,'Indirizzo')).length;
   const senzaInc = att.filter(r => !chiuso(r) && !val(r,'Incaricato') && r.Modalita !== 'Spedizione').length;
@@ -2117,6 +2197,7 @@ function renderRiepilogo(){
       ${kpi('Da verificare', daVer, 'righe con problemi aperti', 'var(--dc)', 'ver')}
     </div>
     <div class="card big-prog"><b class="num" style="font-size:20px">${pct}%</b><div class="bar"><i style="width:${pct}%"></i></div><span style="color:var(--ink2);font-size:13px">${tot - fatti} ancora da fare</span></div>
+    ${htmlMagazzino()}
     <div class="card" style="margin-bottom:14px"><h2>${ic('alert','s')}Da sistemare</h2><div class="todo">
       <button data-todo="ind"><span class="ti">${ic('pin','s')}</span><span><b>${senzaInd}</b><span>senza indirizzo</span></span></button>
       <button data-todo="inc"><span class="ti">${ic('user','s')}</span><span><b>${senzaInc}</b><span>senza incaricato</span></span></button>
@@ -2127,12 +2208,9 @@ function renderRiepilogo(){
       <div class="card"><h2>${ic('user','s')}Per incaricato</h2><table class="tbl"><thead><tr><th>Incaricato</th><th>Totale</th><th>Fatte</th><th>Da fare</th><th class="barcell"></th></tr></thead><tbody>
         ${incs.map(i => { const rr = att.filter(r => val(r,'Incaricato') === i), f = rr.filter(chiuso).length; return `<tr><td>${i ? `<span style="display:inline-flex;align-items:center;gap:8px">${avatar(i)}${esc(i)}</span>` : '<span style="color:var(--muted)">Non assegnate</span>'}</td><td class="num">${rr.length}</td><td class="num">${f}</td><td class="num">${rr.length - f}</td><td class="barcell"><div class="bar"><i style="width:${rr.length ? f / rr.length * 100 : 0}%"></i></div></td></tr>`; }).join('')}
       </tbody></table></div>
-      <div class="card"><h2>${ic('pkg','s')}Magazzino</h2><table class="tbl"><thead><tr><th>Cadeau</th><th>Disponibili</th><th>Assegnati</th><th>Residuo</th><th>Usciti</th></tr></thead><tbody>
-        ${tipi.map(t => { const a = att.filter(r => r.Cadeau === t), u = a.filter(r => chiuso(r)).length, d = disp[t]; const res = d == null ? '—' : d - a.length; return `<tr><td>${esc(t)}</td><td class="num">${d == null ? '—' : d}</td><td class="num">${a.length}</td><td class="num ${typeof res === 'number' && res < 0 ? 'neg' : ''}">${res}</td><td class="num">${u}</td></tr>`; }).join('')}
-      </tbody></table></div>
-    </div>
-    <div class="card"><h2>${ic('map','s')}Per zona</h2>
+      <div class="card"><h2>${ic('map','s')}Per zona</h2>
       ${zone.map(z => { const rr = att.filter(r => (val(r,'Zona') || 'Senza zona') === z), f = rr.filter(chiuso).length; return `<div class="zrow"><span>${esc(z)}</span><div class="bar"><i style="width:${rr.length ? f / rr.length * 100 : 0}%"></i></div><span class="n num">${f}/${rr.length}</span></div>`; }).join('')}
+      </div>
     </div>`;
 }
 
