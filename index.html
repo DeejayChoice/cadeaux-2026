@@ -18,9 +18,14 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 03.03
+  VERSIONE: 03.04
 
   CHANGELOG
+  03.04 — Scheda consegna: "Nuovo contatto da questo" apre una nuova consegna già
+          compilata con azienda, indirizzo, zona, giro e tappa, incaricato, modalità e
+          cadeau (referente, telefono e note vuoti). "Elimina" toglie la consegna dal
+          Google Sheet dopo conferma; la copia resta nel foglio "Eliminati" e il messaggio
+          ha "Annulla" per rimetterla subito (serve il backend 00.03).
   03.03 — Riepilogo: nuova sezione "Cadeaux rimanenti in magazzino" al posto della
           vecchia tabella. Per ogni tipo: quanti ne restano in magazzino (totale meno
           consegnati e spediti), quanti di questi sono già assegnati e quanti sono liberi
@@ -361,6 +366,12 @@ body.colmove,body.colmove *{cursor:grabbing!important;user-select:none!important
 .mi:hover,.mi:focus-visible{background:#f3f4f6;outline:none}
 .mi .chk{margin-left:auto;color:var(--acc)}
 .mi.dang{color:var(--err)}
+.dact{display:flex;gap:8px;flex-wrap:wrap}
+.dact .btn{flex:1;justify-content:center;min-width:180px}
+.btn.dang-o{color:var(--err);border-color:#f3c4c4}
+.btn.dang-o:hover{background:#fdecec;border-color:var(--err)}
+.btn.dang{background:var(--err);border-color:var(--err);color:#fff}
+.btn.dang:hover{filter:brightness(.93)}
 .msep{height:1px;background:var(--line2);margin:5px 2px}
 .mh{font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 10px 4px}
 .fp{width:290px}
@@ -854,6 +865,8 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
   <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
@@ -893,7 +906,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v03.03</div>
+    <div class="ver">v03.04</div>
   </aside>
 
   <div class="main">
@@ -933,7 +946,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '03.03';
+const VERSIONE = '03.04';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1064,15 +1077,15 @@ function toast(msg, azione, fn){
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), azione ? 5000 : 2600);
 }
 
-function conferma(titolo, testo, ok, etichettaOk){
+function conferma(titolo, testo, ok, etichettaOk, pericolo){
   const root = $('#modal-root');
   root.innerHTML = `<div class="mbg"><div class="modal" role="dialog"><h3>${esc(titolo)}</h3><p>${esc(testo)}</p>
-    <div class="mf"><button class="btn" data-m="no">Annulla</button><button class="btn pri" data-m="ok">${esc(etichettaOk || 'Conferma')}</button></div></div></div>`;
+    <div class="mf"><button class="btn" data-m="no">Annulla</button><button class="btn ${pericolo ? 'dang' : 'pri'}" data-m="ok">${esc(etichettaOk || 'Conferma')}</button></div></div></div>`;
   const chiudi = () => root.innerHTML = '';
   root.querySelector('[data-m="no"]').onclick = chiudi;
   root.querySelector('.mbg').onclick = e => { if (e.target.classList.contains('mbg')) chiudi(); };
   root.querySelector('[data-m="ok"]').onclick = () => { chiudi(); ok(); };
-  root.querySelector('[data-m="ok"]').focus();
+  root.querySelector(pericolo ? '[data-m="no"]' : '[data-m="ok"]').focus();
 }
 function chiediValore(titolo, campo, ok){
   const root = $('#modal-root');
@@ -1849,6 +1862,10 @@ function apriDettaglio(id){
       ${haVerifica(r) ? `<div class="alert"><div class="ah">${ic('alert','s')}Da verificare</div><ul>${String(r.Verifica).split('|').map(s => `<li>${esc(s.trim())}</li>`).join('')}</ul><button class="btn" id="btn-risolto">${ic('check','s')}Segna come risolto</button></div>` : ''}
       ${formHtml(r)}
       <div class="info">${ic('clock','s')}Ultima modifica: ${esc(val(r,'Aggiornato_il') || '—')}${inCoda(r.ID) ? ' · in attesa di invio' : ''}</div>
+      <div class="sec"><h3>Altre azioni</h3><div class="dact">
+        <button class="btn" id="btn-duplica">${ic('copy','s')}Nuovo contatto da questo</button>
+        <button class="btn dang-o" id="btn-elimina">${ic('trash','s')}Elimina</button>
+      </div></div>
     </div>
     <div class="df"><button class="btn" data-chiudi>Chiudi</button><button class="btn pri" id="btn-salva">${ic('check','s')}Salva modifiche</button></div>`;
   d.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = chiudiDrawer);
@@ -1857,6 +1874,8 @@ function apriDettaglio(id){
   const bb1 = $('#btn-bol1'); if (bb1) bb1.onclick = () => { chiudiDrawer(); apriBollettini([r]); };
   const br = $('#btn-risolto'); if (br) br.onclick = () => { modifica(r.ID, { Verifica: '' }); apriDettaglio(r.ID); toast('Segnalazione risolta'); };
   $('#btn-salva').onclick = () => salvaDettaglio(r.ID);
+  $('#btn-duplica').onclick = () => apriNuova(r);
+  $('#btn-elimina').onclick = () => chiediElimina(r.ID);
   document.querySelectorAll('#g tr.aperta').forEach(t => t.classList.remove('aperta'));
   apriDrawer();
 }
@@ -1878,11 +1897,18 @@ function salvaDettaglio(id){
   if ('Azienda' in fields && !fields.Azienda) { toast('Il nome azienda non può essere vuoto'); return; }
   modifica(id, fields); chiudiDrawer(); toast('Modifiche salvate');
 }
-function apriNuova(){
+// stato di partenza per una copia: i "fatti" e i "pronti" ripartono da capo
+const STATO_COPIA = { 'Consegnato':'Da consegnare', 'Spedito':'Da spedire', 'Pronto da consegnare':'Da consegnare', 'Pronto da spedire':'Da spedire', 'Annullato':'Da consegnare' };
+const CAMPI_COPIA = ['Azienda','Categoria','Zona','Sottozona','Giro','Tappa','Incaricato','Modalita','Cadeau','Indirizzo','Localita','CAP','Prov'];
+function apriNuova(base){
   aperto = 'nuova'; chiudiPop();
-  const r = { Stato:'Da consegnare', Modalita:'A mano', Incaricato: '' };
+  let r = { Stato:'Da consegnare', Modalita:'A mano', Incaricato: '' };
+  if (base) {
+    r = {}; CAMPI_COPIA.forEach(k => { if (val(base, k) !== '') r[k] = base[k]; });
+    r.Stato = STATO_COPIA[base.Stato] || base.Stato || 'Da consegnare';
+  }
   const d = $('#drawer');
-  d.innerHTML = `<div class="dh"><div class="t"><h2>Nuova consegna</h2><div class="sub">Viene aggiunta al Google Sheet con un nuovo ID</div></div><button class="xbtn" data-chiudi>${ic('x')}</button></div>
+  d.innerHTML = `<div class="dh"><div class="t"><h2>${base ? 'Nuovo contatto' : 'Nuova consegna'}</h2><div class="sub">${base ? `Copiato da ${esc(base.Azienda)}${val(base,'Referente') ? ' — ' + esc(base.Referente) : ''}: scrivi il referente e controlla i dati` : 'Viene aggiunta al Google Sheet con un nuovo ID'}</div></div><button class="xbtn" data-chiudi>${ic('x')}</button></div>
     <div class="db">${formHtml(r)}</div>
     <div class="df"><button class="btn" data-chiudi>Annulla</button><button class="btn pri" id="btn-crea">${ic('plus','s')}Aggiungi consegna</button></div>`;
   d.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = chiudiDrawer);
@@ -1902,7 +1928,38 @@ function apriNuova(){
     }
   };
   apriDrawer();
-  setTimeout(() => { const a = d.querySelector('[data-f="Azienda"]'); if (a && !isMob()) a.focus(); }, 250);
+  setTimeout(() => { const a = d.querySelector(base ? '[data-f="Referente"]' : '[data-f="Azienda"]'); if (a && (base || !isMob())) { a.focus(); if (base) a.scrollIntoView({ block:'center' }); } }, 250);
+}
+
+/* ---------- eliminazione ---------- */
+function chiediElimina(id){
+  const r = trova(id); if (!r) return;
+  const chi = r.Azienda + (val(r,'Referente') ? ' — ' + r.Referente : '');
+  conferma('Eliminare questa consegna?', `${chi} (ID ${r.ID}) verrà tolta dal Google Sheet. Una copia resta nel foglio "Eliminati". Se vuoi solo che non conti più, puoi invece mettere lo stato Annullato.`, () => elimina(id), 'Elimina', true);
+}
+async function elimina(id){
+  const r = trova(id); if (!r) return;
+  if (!navigator.onLine) { toast('Serve la connessione per eliminare'); return; }
+  try {
+    const j = await api({}, { action:'delete', token: pin(), operatore: op(), opId: uid(), id: r.ID });
+    if (!j.ok) throw new Error(/sconosciuta/i.test(j.errore || '') ? 'va aggiornato il backend alla versione 00.03' : (j.errore || 'errore'));
+    const copia = Object.assign({}, r);
+    righe = righe.filter(x => String(x.ID) !== String(id));
+    coda = coda.filter(o => String(o.id) !== String(id)); scrivi(K.coda, coda);
+    selezionate.delete(String(id)); selezionate.delete(id);
+    salvaCache(); chiudiDrawer(); render();
+    toast(`Eliminata: ${copia.Azienda}`, 'Annulla', () => ripristina(copia));
+  } catch (e) { toast('Non eliminata: ' + e.message); }
+}
+async function ripristina(r){
+  const f = {};
+  Object.keys(r).forEach(k => { if (!['ID','Consegnato_il','Consegnato_da','Aggiornato_il'].includes(k) && r[k] !== '' && r[k] != null) f[k] = r[k]; });
+  try {
+    const j = await api({}, { action:'add', token: pin(), operatore: op(), opId: uid(), fields: f });
+    if (!j.ok) throw new Error(j.errore || 'errore');
+    if (j.riga) righe.push(j.riga); salvaCache(); render();
+    toast(`Rimessa (nuovo ID ${j.id})`);
+  } catch (e) { toast('Non rimessa: ' + e.message + ' — la trovi nel foglio Eliminati'); }
 }
 
 /* =================================================================
