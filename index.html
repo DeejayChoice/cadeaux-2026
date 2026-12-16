@@ -18,9 +18,13 @@
   CADEAUX NATALE 2026 — Gestionale consegne (frontend)
   Deejay Choice Eventi
 
-  VERSIONE: 03.01
+  VERSIONE: 03.02
 
   CHANGELOG
+  03.02 — Giri: tempo di guida su ogni fermata, dalla fermata precedente (la prima
+          dalla partenza: sede DCE, modificabile con il pulsante "Partenza"), con km e
+          totale di guida del giro. Calcolo con Google Maps dal backend (serve il
+          backend 00.02); i tempi si ricalcolano da soli quando sposti le fermate.
   03.01 — Giri riorganizzati. I giri completati vanno nell'Archivio in fondo alla pagina
           (chiuso; "Vedi" per riaprirne uno, stampa del giro completato); in alto restano
           solo i giri da fare, poi le sezioni "Fuori giro" (Da organizzare, Ritiro,
@@ -439,6 +443,18 @@ body.bulkon #toast{bottom:calc(84px + var(--sb))}
 .gp{padding:0 14px 10px;display:flex;align-items:center;gap:10px}
 .gp .bar{flex:1}
 .gp small{font-size:12px;color:var(--ink2);font-weight:600}
+.gtime{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 14px 10px;font-size:12.5px;color:var(--ink2)}
+.gtime b{color:var(--ink);font-weight:700}
+.gtime span{color:var(--muted)}
+.gtime svg{width:14px;height:14px;color:var(--acc)}
+.gavv{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:10px;background:#fff7e6;color:#8a5300;font-size:13px;border:1px solid #fde3b0}
+.gavv svg{width:15px;height:15px;flex:none}
+.fer-t .leg{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:2px 9px 2px 6px;border-radius:999px;background:var(--acc-bg);color:var(--acc);font-size:12px;max-width:100%}
+.fer-t .leg b{font-weight:800;font-size:12.5px;white-space:nowrap;flex:none}
+.fer-t .leg span{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fer-t .leg svg{width:13px;height:13px;flex:none}
+.fer-t .leg.wait{background:#f1f5f9;color:var(--muted)}.fer-t .leg.wait span{color:var(--muted)}
+.fer-t .leg.ko{background:#fdecec;color:var(--err)}.fer-t .leg.ko span{color:var(--err)}
 .gcar{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px;align-items:center}
 .gcar .l{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
 .cad{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 3px;border-radius:7px;font-size:12.5px;font-weight:600;white-space:nowrap;background:#eef1f5;color:#334155}
@@ -776,6 +792,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-dn" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11 22 2l-9 19-2-8z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
@@ -837,7 +854,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
     <div class="sp"></div>
     <div class="prog-mini"><div class="t"><span>Completate</span><b id="pm-t">0/0</b></div><div class="bar"><i id="pm-b"></i></div></div>
     <button class="me" id="btn-me" title="Operatore e sincronizzazione"><span class="av" id="me-av">?</span><span class="who"><b id="me-n">—</b><span><i class="dot" id="sync-dot"></i><span id="sync-t">Sincronizzato</span></span></span><svg class="ic s"><use href="#i-down"/></svg></button>
-    <div class="ver">v03.01</div>
+    <div class="ver">v03.02</div>
   </aside>
 
   <div class="main">
@@ -877,7 +894,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 /* =================================================================
    CONFIGURAZIONE
    ================================================================= */
-const VERSIONE = '03.01';
+const VERSIONE = '03.02';
 const URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwZbkTJVh5rAj4T-DX6lpUL7OPS96TRk7daEmUgkqxLoPoPfrSrFYDGNWKY022F8hzZ/exec';
 const SIGLE = ['MB', 'LP', 'ME'];
 const STATI_CHIUSI = ['Consegnato', 'Spedito'];
@@ -1886,6 +1903,31 @@ function cadChip(v, n){
 }
 const dataBreve = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}` : String(d || '').slice(0, 10); };
 const giroDaFare = tappe => tappe.some(r => !chiuso(r));
+/* ---------- tempi di guida (calcolati dal backend con Google Maps) ---------- */
+const K_TEMPI = 'cad26_tempi', K_PART = 'cad26_partenza';
+const PART_DEF = 'Via Guglielmo Ghislandi 22, Brescia, Italia';
+const partenza = () => leggi(K_PART, '') || PART_DEF;
+let tempi = leggi(K_TEMPI, {}), tempiKo = {}, tempiInCorso = false, tempiErr = '';
+const durata = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
+const km = m => (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
+async function caricaTempi(coppie){
+  if (tempiInCorso || tempiErr || !navigator.onLine || !url() || !pin()) return;
+  tempiInCorso = true; let nuovi = false;
+  try {
+    for (let giro = 0; giro < 6; giro++) {
+      const manca = coppie.filter(c => !tempi[c.k] && !tempiKo[c.k]);
+      if (!manca.length) break;
+      const j = await api({}, { action:'tempi', token: pin(), coppie: manca.slice(0, 40).map(c => [c.da, c.a]) });
+      if (!j.ok) { tempiErr = /sconosciuta/i.test(j.errore || '') ? 'backend' : (j.errore || 'errore'); nuovi = true; break; }
+      Object.entries(j.tempi || {}).forEach(([k, v]) => { if (v && v.s != null) tempi[k] = { s: v.s, m: v.m }; else tempiKo[k] = 1; });
+      manca.slice(0, 40).forEach(c => { if (!tempi[c.k] && !(j.tempi || {})[c.k] && !j.restano) tempiKo[c.k] = 1; });
+      scrivi(K_TEMPI, tempi); nuovi = true;
+      if (!j.restano && manca.length <= 40) break;
+    }
+  } catch (e) { /* offline o errore di rete: riprova al prossimo aggiornamento */ }
+  tempiInCorso = false;
+  if (nuovi && UI.view === 'giri' && !document.querySelector('#modal-root .mbg')) render();
+}
 function renderGiri(){
   const p = $('#page'); p.className = 'page scroll'; p.dataset.s = 'giri';
   const nomi = [...new Set(righe.filter(inGiro).map(r => r.Giro))].sort(cmp);
@@ -1895,6 +1937,7 @@ function renderGiri(){
   const daOrg = righe.filter(r => !val(r,'Giro') && r.Modalita !== 'Spedizione' && daConsegnare(r));
   const sped = righe.filter(r => daSpedire(r) && r.Stato !== 'Annullato');
   const ritiri = righe.filter(r => r.Stato === 'Ritira in azienda');
+  const servono = [];
   const nome = g => { const [l, ...resto] = g.split(' - '); const lt = l.trim(); return { lt, titolo: 'Giro ' + lt, sotto: resto.join(' - ') || g }; };
   const carico = tappe => {
     const c = {}; tappe.filter(r => !chiuso(r)).forEach(r => { const k = val(r,'Cadeau'); c[k] = (c[k] || 0) + 1; });
@@ -1907,6 +1950,19 @@ function renderGiri(){
     const ferAperte = fermate(aperte);
     const inc = [...new Set(tappe.map(r => val(r,'Incaricato')).filter(Boolean))];
     const percorso = ferAperte.map(x => x.rif).filter(r => val(r,'Indirizzo'));
+    const tratte = {}; let tot = 0, totM = 0, mancano = 0;
+    if (giro) {
+      let da = partenza(), nomeDa = da === PART_DEF ? 'sede' : 'partenza';
+      ferAperte.forEach(f => {
+        if (!val(f.rif,'Indirizzo')) return;
+        const a = indirizzoCompleto(f.rif), c = { da, a, k: da + '|' + a, nomeDa };
+        servono.push(c); f.rows.forEach(r => { tratte[String(r.ID)] = c; });
+        if (tempi[c.k]) { tot += tempi[c.k].s; totM += tempi[c.k].m; } else mancano++;
+        da = a; nomeDa = f.rif.Azienda || 'fermata precedente';
+      });
+    }
+    const guida = !giro || !percorso.length ? '' : mancano && !tot ? (tempiErr ? '' : `<div class="gtime">${ic('clock','s')}Calcolo tempi di guida…</div>`)
+      : `<div class="gtime">${ic('clock','s')}Guida ${mancano ? 'almeno ' : ''}≈ <b>${durata(tot)}</b> · ${km(totM)} <span>dalla ${partenza() === PART_DEF ? 'sede' : 'partenza'} all'ultima fermata, senza soste</span></div>`;
     let pulsanti = '';
     if (giro && percorso.length) {
       for (let i = 0; i < percorso.length; i += 10) {
@@ -1919,10 +1975,10 @@ function renderGiri(){
     return `<div class="giro">
       <div class="gh"><div class="gl ${alt ? 'alt' : ''}">${lettera}</div><div class="t"><b>${esc(titolo)}</b><span>${esc(sotto)} · ${riepilogo}</span></div>${inc.map(i => avatar(i)).join('')}</div>
       <div class="gp"><div class="bar"><i style="width:${tappe.length ? f / tappe.length * 100 : 0}%"></i></div><small>${f}/${tappe.length} fatte</small></div>
-      ${carico(tappe)}
+      ${guida}${carico(tappe)}
       ${pulsanti ? `<div class="gacts">${pulsanti}</div>` : ''}
       ${tappe.length && !mostrate.length ? `<div class="fer-ok"><span class="sn">${ic('check','s')}</span>Tutte le consegne fatte</div>` : ''}
-      ${htmlFermate(fermate(mostrate), giro)}
+      ${htmlFermate(fermate(mostrate), giro, tratte)}
     </div>`;
   };
   const tutte = attivi.flatMap(x => x.tappe), aperteTot = tutte.filter(r => !chiuso(r));
@@ -1946,13 +2002,15 @@ function renderGiri(){
   const scrollPrima = p.scrollTop;
   p.innerHTML = `
     <div class="ph"><div><h1>Giri</h1><p>${attivi.length ? `${attivi.length} ${attivi.length === 1 ? 'giro' : 'giri'} da fare · ${ferTot} fermate · ${aperteTot.length} consegne` : 'Nessun giro da fare'}${archivio.length ? ` · ${archivio.length} completati in archivio` : ''}</p></div></div>
-    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi consegne fatte' : 'Mostra consegne fatte'} (${fatteNasc})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button></div>
+    <div class="gtools"><button class="btn ${UI.giriMiei ? 'on' : ''}" id="btn-giri-miei">${ic('user','s')}Solo i miei giri</button><button class="btn ${UI.giriFatte ? 'on' : ''}" id="btn-giri-fatte">${ic('check','s')}${UI.giriFatte ? 'Nascondi consegne fatte' : 'Mostra consegne fatte'} (${fatteNasc})</button><button class="btn" id="btn-stampa-giri">${ic('print','s')}Stampa ${UI.giriMiei ? 'i miei giri' : 'tutti i giri'}</button><button class="btn" id="btn-partenza" title="Da dove partono i giri: serve per il tempo verso la prima fermata">${ic('pin','s')}Partenza: ${esc(partenza() === PART_DEF ? 'sede DCE' : partenza().split(',')[0])}</button></div>
+    ${tempiErr ? `<div class="gavv">${ic('alert','s')}${tempiErr === 'backend' ? 'Tempi di guida non disponibili: va aggiornato il backend Apps Script alla versione 00.02.' : 'Tempi di guida non disponibili: ' + esc(tempiErr)}</div>` : ''}
     ${attivi.length ? `<div class="gsec">Giri da fare <span>${attivi.length}</span></div>
     <div class="ggrid">${attivi.map(x => { const n = nome(x.g); return card(n.titolo, esc(n.lt.charAt(0)), n.sotto, x.tappe, x.g); }).join('')}</div>`
       : `<div class="vuoto">${ic('route')}<div>${giri.length ? 'Tutti i giri sono completati.' : `Nessun giro${UI.giriMiei ? ' assegnato a te' : ''}.`}</div></div>`}
     ${fuori ? `<div class="gsec">Fuori giro</div><div class="ggrid">${fuori}</div>` : ''}
     ${archHtml}`;
   p.scrollTop = scrollPrima;
+  if (servono.length) caricaTempi(servono);
 }
 
 /* ---------- fermate: stessa azienda o stesso indirizzo = una sola fermata ---------- */
@@ -1978,7 +2036,7 @@ function fermate(lista){
 const tappeVisibili = g => tappeGiro(g).filter(r => UI.giriFatte || !chiuso(r));
 const gruppiGiro = g => fermate(tappeVisibili(g));
 
-function htmlFermate(fer, giro){
+function htmlFermate(fer, giro, tratte){
   return fer.map((f, i) => {
     const { rows, rif } = f, aperte = rows.filter(r => !chiuso(r));
     const aziende = [...new Set(rows.map(r => r.Azienda).filter(Boolean))];
@@ -1989,11 +2047,16 @@ function htmlFermate(fer, giro){
     const mosso = spostaTappa.ultimi && rows.some(r => spostaTappa.ultimi.has(String(r.ID)));
     const nav = linkNaviga(rif);
     const tappa = rows.map(r => val(r,'Tappa')).find(Boolean);
+    const tr = tratte && aperte.map(r => tratte[String(r.ID)]).find(Boolean);
+    const t = tr && tempi[tr.k];
+    const leg = !tr ? '' : t ? `<div class="leg">${ic('clock','s')}<b>${durata(t.s)}</b><span>· ${km(t.m)} da ${esc(tr.nomeDa)}</span></div>`
+      : tempiKo[tr.k] ? `<div class="leg ko">${ic('clock','s')}<span>tempo non calcolabile: controlla l'indirizzo</span></div>`
+      : tempiErr ? '' : `<div class="leg wait">${ic('clock','s')}<span>calcolo…</span></div>`;
     const frecce = giro ? `<span class="mv2"><button data-mv="-1" data-giro="${esc(giro)}" data-gi="${i}" ${i === 0 ? 'disabled' : ''} title="Sposta su">${ic('chup','s')}</button><button data-mv="1" data-giro="${esc(giro)}" data-gi="${i}" ${i === fer.length - 1 ? 'disabled' : ''} title="Sposta giù">${ic('down','s')}</button></span>` : '';
     return `<div class="fer ${aperte.length ? '' : 'fatta'} ${giro ? 'mv' : ''} ${mosso ? 'mosso' : ''}">
       <div class="fer-h" data-id="${esc(rif.ID)}">${frecce}
         <span class="sn">${aperte.length ? esc(tappa || '•') : ic('check','s')}</span>
-        <div class="fer-t"><button data-open title="${esc(aziende.join(' · '))}">${esc(aziende.join(' · ') || '—')}</button>${ind}</div>
+        <div class="fer-t"><button data-open title="${esc(aziende.join(' · '))}">${esc(aziende.join(' · ') || '—')}</button>${ind}${leg}</div>
         ${rows.length > 1 ? `<span class="fer-n">${rows.length} consegne</span>` : ''}
         ${aperte.length > 1 ? `<button class="mbtn ok" data-fdone="${esc(aperte.map(r => r.ID).join(','))}" title="Segna fatte tutte le consegne di questa fermata">${ic('check','s')}Tutte</button>` : ''}
         <a class="ib ${nav ? '' : 'dis'}" href="${nav || '#'}" target="_blank" rel="noopener" title="Naviga a questa fermata">${ic('nav','s')}</a>
@@ -2467,6 +2530,11 @@ document.addEventListener('click', e => {
 
   // giri / riepilogo
   if (t.closest('#btn-giri-fatte')) { UI.giriFatte = !UI.giriFatte; salvaUI(); render(); return; }
+  if (t.closest('#btn-partenza')) {
+    chiediValore('Punto di partenza dei giri', 'Partenza', v => { scrivi(K_PART, v && v !== PART_DEF ? v : ''); toast(v ? 'Partenza aggiornata' : 'Partenza: sede DCE'); render(); });
+    const el = $('#mv'); if (el) { el.value = partenza(); el.placeholder = 'Indirizzo completo (vuoto = sede DCE)'; el.select(); }
+    return;
+  }
   if (t.closest('#btn-archivio')) { UI.archAperto = !UI.archAperto; salvaUI(); render(); return; }
   const agb = t.closest('[data-arch-giro]'); if (agb) { UI.archGiro = UI.archGiro === agb.dataset.archGiro ? '' : agb.dataset.archGiro; salvaUI(); render(); return; }
   if (t.closest('#btn-giri-miei')) { UI.giriMiei = !UI.giriMiei; salvaUI(); render(); return; }
